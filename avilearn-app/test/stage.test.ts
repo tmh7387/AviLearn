@@ -201,3 +201,20 @@ test('a Portal cause diagram becomes a valid fishbone-build slide', async () => 
   const parsed = TEMPLATES.get('fishbone-build' as never)!.schema.safeParse(data);
   assert.ok(parsed.success, JSON.stringify(parsed.error?.issues));
 });
+
+test('Portal answers become valid slides for every course tool template', async () => {
+  const t = await import('../src/lib/stage/templates/tools');
+  const { FT_EXAMPLES } = await import('@avilearn/course-tools/fault-tree');
+  const valid = (id: string, data: unknown) => {
+    const r = TEMPLATES.get(id as never)!.schema.safeParse(data);
+    assert.ok(r.success, `${id}: ${JSON.stringify(r.error?.issues)}`);
+  };
+  const why = (text: string, children: { id: string; text: string; isRootCause: boolean; children: never[] }[] = [], isRootCause = false) => ({ id: text, text, isRootCause, children });
+  valid('five-whys', t.fiveWhysFrom({ problem: 'Cowling unlatched', nodes: [why('Check not done', [why('No step on card', [], true) as never])] }));
+  valid('fault-tree', t.faultTreeFrom({ ...FT_EXAMPLES[1].tree, label: 'Departs with defect' , children: FT_EXAMPLES[1].tree.children.map((c) => ({ ...c, label: c.label.split(' ').slice(0, 5).join(' '), children: c.children.map((b) => ({ ...b, label: b.label.split(' ').slice(0, 5).join(' ') })) })) }));
+  const node = (id: string, type: 'terminal' | 'process' | 'decision', x: number, y: number) => ({ id, type, x, y, w: 120, h: 50, text: id });
+  valid('flowchart', t.flowchartFrom({ nodes: [node('Start', 'terminal', 0, 0), node('Check', 'process', 200, 0), node('OK', 'decision', 400, 0), node('End', 'terminal', 600, 0)], edges: [{ id: 'e1', from: 'Start', to: 'Check', label: '' }] }));
+  valid('card-sort', t.cardSortFrom([{ id: 'a', label: 'Threat' }, { id: 'b', label: 'Error' }], [{ id: '1', text: 'Weather', correctContainerId: 'a' }, { id: '2', text: 'Slip', correctContainerId: 'b' }]));
+  valid('data-chart', t.dataChartFrom({ chartType: 'PARETO', title: '', xLabel: '', yLabel: 'Reports', mode: 'CATEGORIES', rows: [{ label: 'A', value: 5 }, { label: 'B', value: 3 }, { label: 'C', value: 1 }], raw: [] }));
+  valid('action-plan', t.actionPlanFrom({ header: {}, rows: [{ c: 'No check', a: 'Add step' }, { c: 'No owner', a: 'Name owner' }] }, { cause: 'c', action: 'a' }));
+});

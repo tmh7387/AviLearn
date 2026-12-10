@@ -250,6 +250,57 @@ export const SMS_SAMPLE: SlideDeckSpecInput = {
       steps: [{ speakerNotes: 'Teams open the Portal.', facilitatorNotes: 'Please refer to your Participant Workbook. Walk the room after ten minutes.' }],
     },
     {
+      id: 'pareto', templateId: 'data-chart', eyebrow: 'Occurrence Data', assertion: 'Three Causes Give 81 % of Ramp Reports',
+      data: {
+        chartType: 'PARETO', yLabel: 'Reports',
+        bars: [
+          { label: 'Ground equipment', value: 42 }, { label: 'Marshalling', value: 25 }, { label: 'Baggage loading', value: 14 },
+          { label: 'FOD', value: 9 }, { label: 'Fuelling', value: 6 }, { label: 'Other', value: 4 },
+        ],
+      },
+      steps: n(
+        'Illustrative data. One hundred ramp occurrence reports from one year, sorted from most to least.',
+        'The line is the running total. Read across at 80 %.',
+        'Three causes give 81 % of the reports. Start the hazard work there.',
+      ),
+    },
+    {
+      id: 'ftree', templateId: 'fault-tree', eyebrow: 'Hazard Analysis', assertion: 'Two Defences Must Both Fail',
+      wordsApproved: 'Fault tree: every event stays on screen by design (approved pattern of the fishbone, 2026-11-16)',
+      data: {
+        top: {
+          id: 'top', label: 'Aircraft departs with unrecorded defect', gate: 'AND',
+          children: [
+            { id: 'i1', label: 'Defect not in tech log', gate: 'OR', children: [{ id: 'b1', label: 'Verbal report only' }, { id: 'b2', label: 'Lost at shift handover' }] },
+            { id: 'i2', label: 'Check misses the defect', gate: 'OR', children: [{ id: 'b3', label: 'Item not on card' }, { id: 'b4', label: 'Short turnaround cuts check' }] },
+          ],
+        },
+      },
+      steps: n(
+        'Illustrative tree. The top event: the aircraft departs with a known defect that is not recorded.',
+        'An AND gate. The defect is not in the technical log, and the pre-departure check does not find it.',
+        'Each of those has two causes. Any one of them is enough, so these are OR gates.',
+        'The smallest cut set has two events. Remove one of them and the top event cannot happen.',
+      ),
+    },
+    {
+      id: 'cap', templateId: 'action-plan', eyebrow: 'Risk Controls', assertion: 'Each Root Cause Gets One Owner',
+      wordsApproved: 'Action plan table: every row stays on screen by design',
+      data: {
+        rows: [
+          { cause: 'No wing walker rule', action: 'Add wing walker to SOP', owner: 'Ground Ops' },
+          { cause: 'Stand plan not briefed', action: 'Brief each shift', owner: 'Duty manager' },
+          { cause: 'Short turnaround targets', action: 'Review turnaround times', owner: 'Station manager' },
+        ],
+      },
+      steps: n(
+        'Illustrative plan from the ramp collision. First cause: no wing walker rule. Ground Operations adds it to the SOP.',
+        'Second cause: the stand plan was not briefed. The duty manager briefs it every shift.',
+        'Third cause: short turnaround targets. The station manager reviews the times.',
+        'Each root cause has one action and one owner. Add a due date to each before the plan goes to the safety review board.',
+      ),
+    },
+    {
       id: 'kp', templateId: 'key-points', assertion: 'Module 2 — Key Points',
       data: {
         lead: 'The register starts with clear hazards',
@@ -387,6 +438,69 @@ export const CRM_SAMPLE: SlideDeckSpecInput = {
     },
     { id: 'ex', templateId: 'exercise-launch', data: { exercise: 'Score the Debrief', tool: 'NOTECHS score card', task: 'Rate each crew member on the four categories', minutes: 25, team: false }, steps: n('Each participant scores alone. Compare the spread of scores in the debrief.') },
     {
+      id: 'whys', templateId: 'five-whys', eyebrow: 'Root Cause Analysis', assertion: 'Two Paths Lead to the Same Event',
+      data: {
+        problem: 'Unstable approach continued',
+        whys: [
+          {
+            text: 'No go-around call',
+            children: [
+              { text: 'FO unsure of criteria', children: [{ text: 'Criteria not briefed', rootCause: true }] },
+              { text: 'Captain chasing schedule', children: [{ text: 'Punctuality bonus', rootCause: true }] },
+            ],
+          },
+        ],
+      },
+      steps: n(
+        'Illustrative event. SME to check. The crew continued an unstable approach to landing.',
+        'Why? Nobody called the go-around.',
+        'Two reasons. The first officer was not sure of the criteria, and the captain wanted to arrive on time.',
+        'Why again? The new criteria were not briefed. Crews earn a bonus for punctuality.',
+        'Both root causes sit with the organisation, not the crew.',
+      ),
+    },
+    {
+      id: 'sort', templateId: 'card-sort', eyebrow: 'Threat and Error Management', assertion: 'Sort Before You Manage',
+      data: {
+        groups: [
+          { label: 'Threat', cards: ['Thunderstorm on route', 'Late runway change'] },
+          { label: 'Error', cards: ['Wrong altitude set', 'Checklist item missed'] },
+          { label: 'Undesired state', cards: ['Speed below Vref', 'Long flare'] },
+        ],
+      },
+      steps: n(
+        'Six items from one sector. Ask the room where each one goes before you show it.',
+        'Threats come from outside the crew: weather and a late runway change.',
+        'Errors are crew actions or inactions: a wrong altitude and a missed checklist item.',
+        'Undesired aircraft states follow errors: low speed and a long flare.',
+      ),
+    },
+    {
+      id: 'flow', templateId: 'flowchart', eyebrow: 'Standard Operating Procedure', assertion: 'Stable at 1000 ft, or Go Around',
+      data: {
+        nodes: [
+          { id: 'gate', type: 'terminal', text: 'Reach 1000 ft gate' },
+          { id: 'stab', type: 'decision', text: 'Stable?' },
+          { id: 'cont', type: 'process', text: 'Continue approach' },
+          { id: 'land', type: 'terminal', text: 'Land' },
+          { id: 'ga', type: 'process', text: 'Call go-around', row: 1, col: 1 },
+        ],
+        links: [
+          { from: 'gate', to: 'stab' },
+          { from: 'stab', to: 'cont', label: 'Yes' },
+          { from: 'cont', to: 'land' },
+          { from: 'stab', to: 'ga', label: 'No' },
+        ],
+      },
+      steps: n(
+        'Illustrative procedure. The aircraft reaches the 1000 ft gate.',
+        'One question: is the approach stable against the criteria?',
+        'Yes: continue the approach.',
+        'And land.',
+        'No: call the go-around. There is no third branch.',
+      ),
+    },
+    {
       id: 'kp', templateId: 'key-points', assertion: 'Module 2 — Key Points',
       data: {
         lead: 'Rate what you can see',
@@ -493,6 +607,92 @@ export const IOSA_SAMPLE: SlideDeckSpecInput = {
       id: 'ann', templateId: 'annotated-image', eyebrow: 'Ramp Audit', assertion: 'Audit Where the Process Meets the Aircraft',
       data: { image: 'b787-side-liv', callouts: [{ x: 94, y: 51, label: 'Flight deck' }, { x: 63, y: 62, label: 'Engine' }, { x: 52, y: 74, label: 'Main gear' }, { x: 91, y: 73, label: 'Nose gear' }] },
       steps: n('Flight deck: documents, technical log and checklists.', 'Engine: the walkround record against the maintenance task.', 'Main gear: chocks and cones on arrival.', 'Nose gear: the pushback interface with ground handling.', 'Every callout is a place to collect evidence.'),
+    },
+    {
+      id: 'whys', templateId: 'five-whys', eyebrow: 'Finding Analysis', assertion: 'The Root Cause Is in the Job Description',
+      data: {
+        problem: 'Expired licence not detected',
+        whys: [{ text: 'Records not checked monthly', children: [{ text: 'No owner for the check', children: [{ text: 'Job description is silent', rootCause: true }] }] }],
+      },
+      steps: n(
+        'Illustrative finding. An engineer worked with an expired licence and nobody detected it.',
+        'Why? The records were not checked each month.',
+        'Why? Nobody owned the check.',
+        'Why? The job description does not give the task to anyone.',
+        'The corrective action goes to the job description, not to the records clerk.',
+      ),
+    },
+    {
+      id: 'ftree', templateId: 'fault-tree', eyebrow: 'Finding Analysis', assertion: 'One Event Alone Can Delay Closure',
+      data: {
+        top: {
+          id: 'top', label: 'Finding not closed on time', gate: 'OR',
+          children: [
+            { id: 'i1', label: 'CAP not followed up', gate: 'AND', children: [{ id: 'b1', label: 'No tracking register' }, { id: 'b2', label: 'Owner left the company' }] },
+            { id: 'b3', label: 'Root cause misread' },
+          ],
+        },
+      },
+      steps: n(
+        'Illustrative tree. The top event: an audit finding is not closed on time.',
+        'An OR gate. Either the CAP is not followed up, or the root cause was misread.',
+        'The follow-up fails only when two things happen together: no register and the owner leaves.',
+        'The smallest cut set is one event: a misread root cause. Check the analysis first.',
+      ),
+    },
+    {
+      id: 'auditflow', templateId: 'flowchart', eyebrow: 'Audit Process', assertion: 'No Root Cause, No Corrective Action',
+      data: {
+        nodes: [
+          { id: 'raise', type: 'terminal', text: 'Finding raised' },
+          { id: 'rc', type: 'decision', text: 'Root cause found?' },
+          { id: 'cap', type: 'process', text: 'Write the CAP' },
+          { id: 'ver', type: 'process', text: 'Verify it works' },
+          { id: 'close', type: 'terminal', text: 'Close finding' },
+          { id: 'back', type: 'process', text: 'Return to auditee', row: 1, col: 1 },
+        ],
+        links: [
+          { from: 'raise', to: 'rc' },
+          { from: 'rc', to: 'cap', label: 'Yes' },
+          { from: 'cap', to: 'ver' },
+          { from: 'ver', to: 'close' },
+          { from: 'rc', to: 'back', label: 'No' },
+        ],
+      },
+      steps: n(
+        'Illustrative process. The auditor raises a finding.',
+        'The auditee states a root cause. Is it a real root cause?',
+        'Yes: the auditee writes the corrective action plan.',
+        'The auditor verifies that the action works.',
+        'Only then is the finding closed.',
+        'No: the plan goes back to the auditee. A plan without a root cause is not accepted.',
+      ),
+    },
+    {
+      id: 'bars', templateId: 'data-chart', eyebrow: 'Audit Results', assertion: 'Maintenance Holds the Most Findings',
+      data: {
+        chartType: 'BAR', yLabel: 'Findings',
+        bars: [
+          { label: 'ORG', value: 6 }, { label: 'FLT', value: 9 }, { label: 'DSP', value: 3 },
+          { label: 'MNT', value: 11 }, { label: 'CAB', value: 2 }, { label: 'GRH', value: 5 },
+        ],
+        highlight: 3,
+      },
+      steps: n('Illustrative results. Findings by ISM section from one audit.', 'Maintenance has eleven. Plan the follow-up audit there.'),
+    },
+    {
+      id: 'cap', templateId: 'action-plan', eyebrow: 'Corrective Action', assertion: 'Every Cause Gets an Action and an Owner',
+      data: {
+        rows: [
+          { cause: 'Job description silent', action: 'Add check to the role', owner: 'Quality' },
+          { cause: 'No tracking register', action: 'Start a CAP register', owner: 'Quality' },
+        ],
+      },
+      steps: n(
+        'Illustrative plan. The licence check goes into a job description, with Quality as owner.',
+        'A CAP register tracks every open action.',
+        'Each row names a cause, an action and an owner.',
+      ),
     },
     {
       id: 'kp', templateId: 'key-points', assertion: 'Module 5 — Key Points',
