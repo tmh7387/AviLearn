@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { s } from '../html';
 import { label } from '../schema';
 import { defineTemplate } from './types';
+import { FLIGHT_PHASES, FLIGHT_PROFILE_SEGMENTS } from '@avilearn/course-tools/flight-profile';
 
 export const procedureFlow = defineTemplate({
   id: 'procedure-flow',
@@ -71,29 +72,17 @@ export const timeline = defineTemplate({
   });
 
 /**
- * The five phases of flight, A to B. Keys and short labels match the Portal
- * flight-profile tool (avilearn-portal lib/crm/course-content.ts W4_PHASES),
- * so a slide and a live workshop board read the same. Keys never change.
+ * The five phases of flight, A to B, from the shared course tools package.
+ * The Portal flight-profile board reads the same list, so a slide and a live
+ * workshop board read the same. Keys never change.
  */
-export const FLIGHT_PHASES = [
-  { key: 'pre-departure-taxi', label: 'Pre-Dep/Taxi' },
-  { key: 'takeoff-climb', label: 'TKOF/CLB' },
-  { key: 'cruise', label: 'Cruise' },
-  { key: 'descent-approach-land', label: 'Desc/App/Lnd' },
-  { key: 'taxi-park', label: 'Taxi/Park' },
-] as const;
+export { FLIGHT_PHASES };
 
 // Route in a 1000 x 100 box, same shape as the Portal diagram: ground at 80,
 // cruise at 20, each arrow stops short of the column line.
 // Drawn at true size (1690 px = the safe width) so the draw verb's pathLength works.
 const FP_W = 1690;
-const FP_SEGMENTS = [
-  [40, 80, 180, 80],
-  [215, 80, 385, 20],
-  [415, 20, 585, 20],
-  [615, 20, 785, 80],
-  [820, 80, 960, 80],
-].map(([x1, y1, x2, y2]) => [(x1 * FP_W) / 1000, y1, (x2 * FP_W) / 1000, y2]);
+const FP_SEGMENTS = FLIGHT_PROFILE_SEGMENTS.map(([x1, y1, x2, y2]) => [(x1 * FP_W) / 1000, y1, (x2 * FP_W) / 1000, y2]);
 
 /** Aviation pack: any topic by phase of flight (threats, errors, workload). */
 export const phaseOfFlight = defineTemplate({

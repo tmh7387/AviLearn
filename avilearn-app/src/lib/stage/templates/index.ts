@@ -18,11 +18,11 @@ export const PACK_CSS: Record<string, string> = { medical: MEDICAL_CSS, hospital
 /**
  * Registry of platform templates. Most are core templates for every industry;
  * domain templates belong to one industry pack (./packs/verticals.ts).
- * Analysis tools shared with the Portal
- * (fishbone, five-why, swiss-cheese, bowtie, risk-matrix, flight-profile,
- * card-sort) arrive in Phase 2 through the avilearn-course-tools package.
- * fishbone-build and flight-profile-scene are the instructor's presentation
- * views; they read the same data shapes as the Portal tools.
+ * Analysis tools shared with the Portal read their data shapes from the
+ * @avilearn/course-tools package. Its COURSE_TOOLS list names the Engine
+ * template for each tool (test/stage.test.ts checks them); a null there is
+ * a tool the Engine has no slide for yet (toolGaps()).
+ * fishbone-build and phase-of-flight are the instructor's presentation views.
  */
 const ALL = [
   courseTitle,
