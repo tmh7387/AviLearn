@@ -1,5 +1,7 @@
 import type { SlideDeckSpecInput } from '../schema';
 import { GENERAL_SAMPLE } from './general';
+import { MEDICAL_SAMPLE } from './medical';
+import { HOSPITALITY_SAMPLE } from './hospitality';
 
 /**
  * Sample decks from three different programmes. They prove that every
@@ -721,4 +723,6 @@ export const SAMPLE_DECKS: Record<string, SlideDeckSpecInput> = {
   crm: CRM_SAMPLE,
   iosa: IOSA_SAMPLE,
   general: GENERAL_SAMPLE,
+  medical: MEDICAL_SAMPLE,
+  hospitality: HOSPITALITY_SAMPLE,
 };

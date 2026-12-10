@@ -15,6 +15,7 @@ export const GENERAL_SAMPLE: SlideDeckSpecInput = {
   lesson: { title: 'A Simple Structure', objectives: ['Describe behaviour, not intent'] },
   theme: 'studio-neutral',
   vertical: 'general',
+  sample: true,
   slides: [
     {
       id: 'title', templateId: 'course-title',

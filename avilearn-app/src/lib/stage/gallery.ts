@@ -1,6 +1,8 @@
 import { esc } from './html';
 import type { CompiledDeck } from './compiler';
 import { SLIDE_CSS } from './styles';
+import { SAMPLE_CSS } from './compiler';
+import { PACK_CSS } from './templates';
 import { FISHBONE_CSS } from './templates/fishbone';
 import { TOOLS_CSS } from './templates/tools';
 import { STAGE } from './tokens';
@@ -58,7 +60,7 @@ export function buildGallery(decks: { key: string; deck: CompiledDeck }[], linkF
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AviLearn Studio gallery</title>
 ${fontLinks}
-<style>${packCss(NAV_CHART)}${packStyles}${SLIDE_CSS}${FISHBONE_CSS}${TOOLS_CSS}
+<style>${packCss(NAV_CHART)}${packStyles}${SLIDE_CSS}${FISHBONE_CSS}${TOOLS_CSS}${SAMPLE_CSS}${Object.values(PACK_CSS).join('')}
 body{margin:0;background:var(--s-bg);color:var(--s-ink);font:16px/1.5 var(--s-font-body);padding:24px max(16px,3vw) 64px}
 h1{font:700 44px/1 var(--s-font-display);text-transform:var(--s-head-case);margin:0 0 8px}
 h2{font:600 28px/1.1 var(--s-font-display);text-transform:var(--s-head-case);margin:0}
