@@ -9,6 +9,7 @@ import { voiceProblems } from './voice';
 import { SCENE_CSS, SCENE_LIB, SCENE_TEMPLATES, sceneJs } from './templates/scene';
 import { FISHBONE_CSS } from './templates/fishbone';
 import { dataProblems } from './privacy';
+import { TOOLS_CSS } from './templates/tools';
 import { allowedColors, getThemePack, getVertical, ownerOf, packCss, templateAllowed, type ThemePack, type VerticalPack } from './packs';
 
 export interface StageIssue {
@@ -288,6 +289,7 @@ export function compileDeck(input: SlideDeckSpecInput | unknown, opts: CompileOp
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${theme.fonts.googleHref}">
 ${scenes ? `<script type="importmap">${JSON.stringify({ imports: { three: `${opts.sceneLib ?? SCENE_LIB}/build/three.module.js` } })}</script>\n` : ''}<style>${packCss(theme)}${SLIDE_CSS}${FISHBONE_CSS}${SAMPLE_CSS}${PACK_CSS[vertical.id] ?? ''}${scenes ? SCENE_CSS : ''}${PRESENTER_CSS}</style>
+${scenes ? `<script type="importmap">${JSON.stringify({ imports: { three: `${opts.sceneLib ?? SCENE_LIB}/build/three.module.js` } })}</script>\n` : ''}<style>${packCss(theme)}${SLIDE_CSS}${FISHBONE_CSS}${TOOLS_CSS}${scenes ? SCENE_CSS : ''}${PRESENTER_CSS}</style>
 </head>
 <body>
 <main class="st-stage" aria-label="${esc(spec.lesson.title)}">

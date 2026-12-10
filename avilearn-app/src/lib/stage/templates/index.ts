@@ -14,15 +14,16 @@ import { HOSPITALITY_CSS, HOSPITALITY_TEMPLATES } from './hospitality';
 
 /** Extra CSS for each industry pack's domain templates, keyed by pack id. */
 export const PACK_CSS: Record<string, string> = { medical: MEDICAL_CSS, hospitality: HOSPITALITY_CSS };
+import { actionPlan, cardSort, dataChart, faultTree, fiveWhys, flowchart } from './tools';
 
 /**
  * Registry of platform templates. Most are core templates for every industry;
  * domain templates belong to one industry pack (./packs/verticals.ts).
  * Analysis tools shared with the Portal read their data shapes from the
  * @avilearn/course-tools package. Its COURSE_TOOLS list names the Engine
- * template for each tool (test/stage.test.ts checks them); a null there is
- * a tool the Engine has no slide for yet (toolGaps()).
- * fishbone-build and phase-of-flight are the instructor's presentation views.
+ * template for each tool (test/stage.test.ts checks them).
+ * fishbone-build, phase-of-flight and the slides in ./tools are the
+ * instructor's presentation views of those tools.
  */
 const ALL = [
   courseTitle,
@@ -34,6 +35,12 @@ const ALL = [
   routeOpener,
   flightProfileScene,
   fishboneBuild,
+  fiveWhys,
+  faultTree,
+  flowchart,
+  cardSort,
+  dataChart,
+  actionPlan,
   keyPoints,
   breakSlide,
   dayClose,
