@@ -19,6 +19,11 @@ import { defineTemplate } from './types';
  *
  * Layout is in slide pixels (1920 x 1080). Bones alternate above and below
  * the spine, right to left, and lean back toward the tail.
+ *
+ * Build scene: when GSAP loads, the deck plays this slide with the GSAP
+ * build in build.ts (the bone draws, each cause slides in, a pulse runs from
+ * the bone into the event). The same timeline gives the video its frames.
+ * Without GSAP the CSS step motion below still works.
  */
 
 const C = STAGE.canvas;
@@ -98,8 +103,19 @@ export const fishboneBuild = defineTemplate({
         </div>`;
       })
       .join('');
+    const flows = d.categories
+      .map((c, i) =>
+        c.causes
+          .map((k, j) => {
+            const [px, py] = bones[i].causes[j];
+            return `<path data-c="${i}-${j}"${k.isSystemic ? ' data-sys="1"' : ''} d="M${r(px)} ${r(py)} L${bones[i].x} ${SY} L${HEAD_X - 34} ${SY}"/>`;
+          })
+          .join(''),
+      )
+      .join('');
     return `
     <div class="st-fb">
+      <div class="st-fb-glow" style="left:${HEAD_X - 34}px;top:${SY - 120}px"></div>
       <div class="st-fb-core" ${s(1, true)}>
         <svg viewBox="0 0 ${C.width} ${C.height}" aria-hidden="true">
           <line class="st-fb-spine" x1="${TAIL}" y1="${SY}" x2="${HEAD_X}" y2="${SY}" pathLength="1" ${ctx.motion.m(1, 'draw')}/>
@@ -111,6 +127,7 @@ export const fishboneBuild = defineTemplate({
       </div>
       ${cats}
       <div class="st-fb-end" ${s(last)}><span class="st-fb-key" ${ctx.motion.m(last, 'reveal')}><i></i>${ctx.log.t(last, d.systemicLabel)}</span></div>
+      <svg class="st-fb-flow" viewBox="0 0 ${C.width} ${C.height}" aria-hidden="true">${flows}<circle r="10"/></svg>
     </div>`;
   },
 });
@@ -137,7 +154,17 @@ export const FISHBONE_CSS = `
 .st-fb-end{display:flex;align-items:flex-end;justify-content:center;padding-bottom:58px;box-sizing:border-box}
 .st-fb-key{display:flex;align-items:center;gap:14px;font:600 26px/1 var(--s-font-body);color:var(--s-ink)}
 .st-fb-key i{display:block;width:36px;height:24px;border-radius:5px;background:var(--s-accent-fill)}
-/* last step: systemic causes fill, the rest step back */
-.st-fb:has(.st-fb-end.st-act) .st-fb-c:not(.st-fb-sys){opacity:${STAGE.steps.past}}
-.st-fb:has(.st-fb-end.st-act) .st-fb-sys b{background:var(--s-accent-fill);color:var(--s-bg)}
+/* last step: systemic causes fill, the rest step back (CSS fallback when GSAP is not loaded) */
+.st-fb:not(.st-bx-on):has(.st-fb-end.st-act) .st-fb-c:not(.st-fb-sys){opacity:${STAGE.steps.past}}
+.st-fb:not(.st-bx-on):has(.st-fb-end.st-act) .st-fb-sys b{background:var(--s-accent-fill);color:var(--s-bg)}
+/* build scene: GSAP owns every visual state, so the step classes stop acting */
+.st-fb-glow{position:absolute;width:394px;height:240px;background:var(--s-accent-fill);clip-path:polygon(34px 0,100% 0,100% 100%,34px 100%,0 50%);filter:blur(18px);opacity:0}
+.st-fb-flow{display:none}
+.st-fb.st-bx-on .st-fb-flow{display:block}
+.st-fb-flow path{fill:none;stroke:none}
+.st-fb-flow circle{fill:var(--s-accent-fill);filter:drop-shadow(0 0 8px var(--s-accent-fill));opacity:0}
+.st-slide .st-fb.st-bx-on [data-s],.st-slide .st-fb.st-bx-on [data-m],.st-slide .st-fb.st-bx-on .st-fb-c b{transition:none!important}
+.st-slide .st-fb.st-bx-on .st-fut,.st-slide .st-fb.st-bx-on .st-past,.st-slide .st-fb.st-bx-on .st-fut [data-m]{opacity:1;transform:none}
+.st-slide .st-fb.st-bx-on .st-fut svg [data-m=draw],.st-slide .st-fb.st-bx-on svg [data-m=draw]{stroke-dashoffset:0}
+.st-fb.st-bx-on .st-fb-sys b{background:color-mix(in srgb,var(--s-accent-fill) calc(var(--sys,0)*100%),transparent);color:color-mix(in srgb,var(--s-bg) calc(var(--sys,0)*100%),var(--s-ink))}
 `;

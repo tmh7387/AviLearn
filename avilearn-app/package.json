@@ -41,6 +41,7 @@
     "@types/uuid": "^10.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
+    "gsap": "3.15.0",
     "playwright": "^1.63.0",
     "three": "0.170.0",
     "tsx": "^4.20.3",

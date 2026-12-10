@@ -2,7 +2,7 @@
  * Package one module as a self-study course: the interactive player with
  * narration, scored knowledge checks and progress tracking.
  *
- *   npm run stage:package -- rbi-m2 [--format scorm12|xapi|web] [--voice george|alice] [--speed 1] [--out dir] [--three local|cdn]
+ *   npm run stage:package -- rbi-m2 [--format scorm12|xapi|web] [--voice george|alice] [--speed 1] [--out dir] [--three local|cdn (also GSAP)]
  *     -> ../env/tmp/package/<key>/<key>-<format>.zip and the unzipped folder next to it
  *
  * scorm12: SCORM 1.2 zip for an LMS (learning management system). The LMS gets
@@ -26,6 +26,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { compileDeck } from '../../src/lib/stage';
+import { BUILD_FILES } from '../../src/lib/stage/build';
 import { slidesFor } from '../../src/lib/stage/compiler';
 import { COURSE_DECKS } from '../../src/lib/stage/courses';
 import { SAMPLE_DECKS } from '../../src/lib/stage/samples';
@@ -98,7 +99,7 @@ const spec = {
 };
 // three.js for motion scenes: in the package by default (an LMS may be offline). --three cdn loads the pinned jsDelivr copy instead.
 const cdnThree = opt('three', 'local') === 'cdn';
-const deck = compileDeck(spec, { mode: 'self-study', audio, ...(cdnThree ? {} : { sceneLib: './three' }) });
+const deck = compileDeck(spec, { mode: 'self-study', audio, ...(cdnThree ? {} : { sceneLib: './three', buildLib: './gsap' }) });
 const errs = deck.issues.filter((i) => i.level === 'error');
 if (errs.length) {
   for (const e of errs) console.error(`QA error ${e.slideId ?? '-'}: ${e.message}`);
@@ -114,6 +115,11 @@ if (!cdnThree && deck.html.includes('type="importmap"')) {
     mkdirSync(dirname(join(site, 'three', f)), { recursive: true });
     copyFileSync(join(app, 'node_modules', 'three', f), join(site, 'three', f));
   }
+}
+// GSAP for build scenes (diagram builds), with the same --three choice.
+if (!cdnThree && deck.html.includes('./gsap/gsap.min.js')) {
+  mkdirSync(join(site, 'gsap'), { recursive: true });
+  for (const f of BUILD_FILES) copyFileSync(join(app, 'node_modules', 'gsap', 'dist', f), join(site, 'gsap', f));
 }
 const title = `${deck.spec.module.code} · ${deck.spec.module.title}`;
 const adapter = format === 'scorm12' ? 'scorm12.js' : format === 'xapi' ? 'xapi.js' : '';

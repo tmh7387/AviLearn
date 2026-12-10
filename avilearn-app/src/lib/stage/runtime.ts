@@ -12,6 +12,7 @@ import { STAGE } from './tokens';
  * moves on when it ends; P = pause/play. A knowledge check waits for an answer,
  * scores it and shows the right option. Events on document: st:progress,
  * st:answer (every answer; first: true on the scored one), st:complete (detail objects). window.stGo(slide, step) jumps.
+ * On the slide element: st:enter, st:leave, st:step ({step, changed}), st:pause, st:resume. window.stPos() gives the place.
  */
 export const PRESENTER_JS = `(function(){
 var W=${STAGE.canvas.width},H=${STAGE.canvas.height},SLIDE_MS=${STAGE.motion.slide};
@@ -64,6 +65,8 @@ function apply(changed){
   movers.forEach(function(mv,j){if(mv.e.getAttribute('data-m')==='count')count(mv.e,still?0:j*gap);});
   if(changed){slides.forEach(function(s,j){if(j!==i&&s._on){s._on=false;s.dispatchEvent(new Event('st:leave'));}});el._on=true;el.dispatchEvent(new Event('st:enter'));}
   if(changed){el.classList.add('st-enter');el.classList.remove('st-play');void el.offsetWidth;el.classList.remove('st-enter');el.classList.add('st-play');}
+  /* Build scenes (GSAP diagram builds) play their own step on this event. */
+  try{el.dispatchEvent(new CustomEvent('st:step',{detail:{step:k,changed:!!changed}}));}catch(e){}
   notesTx.textContent=meta.notes[i][k-1]||'';
   var fl=(meta.facil&&meta.facil[i][k-1])||'';facilTx.textContent=fl;facilTx.hidden=facilB.hidden=!fl;
   pos.textContent=(i+1)+'/'+slides.length+' · '+k+'/'+n;
@@ -154,6 +157,7 @@ if(SELF){
   });
   window.stGo=go;window.stAnswers=function(){return answers;};
 }
+window.stPos=function(){return {slide:i,step:k};};
 var m=/^#(\\d+)-(\\d+)$/.exec(location.hash);fit();
 /* true when the address named a place on load (LMS adapters then skip their bookmark) */
 window.stDeepLink=!!m;
