@@ -1,0 +1,194 @@
+<title>Fishbone Build Scene</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3ef;--grid:rgba(18,48,90,.07);--ink:#12305a;--muted:#4b6584;--teal:#0a6b62;--card:#f7faf8;--page:#cfd6d2;--on:#ffffff}
+html,body{margin:0;background:var(--page)}
+.stage{padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px;align-items:center}
+.frame{position:relative;width:100%;max-width:1600px;aspect-ratio:16/9;overflow:hidden;border-radius:6px;box-shadow:0 2px 14px rgba(18,48,90,.18);cursor:pointer}
+.frame .slide{position:absolute;left:0;top:0;transform-origin:0 0}
+.bar{display:flex;gap:10px;align-items:center;font:500 15px/1.3 Barlow,sans-serif;color:var(--ink);width:100%;max-width:1600px;flex-wrap:wrap}
+.bar button{font:600 15px Barlow,sans-serif;padding:8px 16px;border-radius:6px;border:1.5px solid var(--teal);background:var(--card);color:var(--teal);cursor:pointer}
+.bar button.pri{background:var(--teal);color:var(--on)}
+.bar span{min-width:0}
+.bar #pos{font:500 14px 'JetBrains Mono',monospace;color:var(--muted)}
+.raw .stage{padding:0}.raw .frame{max-width:none;width:1920px;height:1080px;border-radius:0;box-shadow:none}.raw .bar{display:none}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;background-color:var(--bg);color:var(--ink);font-family:Barlow,sans-serif;
+ background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:77px 77px}
+#fb{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.head{position:absolute;left:115px;top:88px;right:115px}
+.eyebrow{font:600 34px/1 'Barlow Condensed',sans-serif;color:var(--teal)}
+h2{font:700 76px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:14px 0 0;overflow:hidden;padding-bottom:4px}
+h2>span{display:block}
+.foot{position:absolute;left:115px;right:115px;bottom:44px;display:flex;justify-content:space-between;align-items:center;font:500 26px/1 Barlow,sans-serif;color:var(--ink)}
+.legend{display:flex;gap:12px;align-items:center;font:600 24px Barlow,sans-serif}
+.legend i{display:inline-block;width:34px;height:22px;border-radius:5px;background:var(--teal)}
+#fb .cat{font:700 30px 'Barlow Condensed',sans-serif;fill:var(--ink);text-anchor:middle;letter-spacing:.04em;text-transform:uppercase}
+#fb .cause{font:600 27px Barlow,sans-serif;fill:var(--ink);text-anchor:end;dominant-baseline:central}
+#fb .cause.sys-on{fill:var(--on)}
+#fb .prob{font:700 36px/1.1 Barlow,sans-serif;fill:var(--on)}
+#fb .probk{font:600 22px 'JetBrains Mono',monospace;fill:var(--on);opacity:.8;letter-spacing:.06em}
+</style>
+<div class="stage"><div class="frame" id="frame"><div class="slide" id="slide">
+  <svg id="fb" viewBox="0 0 1920 1080"><g id="bones"></g><g id="spineG"></g><g id="headG"></g></svg>
+  <div class="head"><div class="eyebrow" id="eyebrow">Root Cause Analysis</div><h2><span id="assert">Unstable approach, causes by category</span></h2></div>
+  <div class="foot" id="foot"><span>RCA 03</span><span class="legend" id="legend"><i></i>Systemic cause</span><span>9 / 14</span></div>
+</div></div>
+<div class="bar"><button id="prev" type="button">Back</button><button id="next" type="button" class="pri">Next</button><button id="auto" type="button">Play all</button><span id="pos"></span><span>Staged fishbone, round 1. Click the slide, or press Space or the right arrow, for the next step.</span></div></div>
+<script>
+/* ---------- slide data: the Portal fishbone shape (problem, categories, causes, isSystemic) ---------- */
+const DIAGRAM = {
+  problem: 'Unstable approach continued to landing',
+  categories: [
+    { name: 'People', causes: [{ text: 'Fatigue after early report' }, { text: 'Plan continuation bias' }] },
+    { name: 'Process', causes: [{ text: 'No go-around trigger in SOP', isSystemic: true }, { text: 'Late runway change brief' }] },
+    { name: 'Equipment and tools', causes: [{ text: 'Rushed FMS change' }, { text: 'Tailwind not on display' }] },
+    { name: 'Management', causes: [{ text: 'Back-to-back early rosters', isSystemic: true }, { text: 'On-time pressure', isSystemic: true }] },
+    { name: 'Environment', causes: [{ text: 'Tailwind on final' }, { text: 'Night, new airport' }] },
+  ],
+};
+
+const q = new URLSearchParams(location.search);
+if (q.has('t')) document.documentElement.classList.add('raw');
+const $ = id => document.getElementById(id);
+const fit = () => { if (q.has('t')) return; const f = $('frame'); $('slide').style.transform = `scale(${f.clientWidth / 1920})`; };
+fit(); addEventListener('resize', fit);
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = v => { v = clamp(v); return 1 - Math.pow(1 - v, 3); };
+const span = (p, s, d) => clamp((p - s) / d);
+const lerp = (a, b, k) => a + (b - a) * k;
+const NS = 'http://www.w3.org/2000/svg';
+const mk = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+
+/* ---------- geometry ---------- */
+const SY = 640, TAIL = 150, HEAD_X = 1450;            // spine level, tail and head x
+const RISE = 270, RUN = 165;                           // each bone leans back toward the tail
+// top bones attach right to left, bottom bones sit between them
+const ATTACH = [{ x: 1370, up: 1 }, { x: 1160, up: -1 }, { x: 950, up: 1 }, { x: 740, up: -1 }, { x: 530, up: 1 }];
+const CATS = DIAGRAM.categories.map((c, i) => ({ ...c, ...ATTACH[i] }));
+
+const spine = mk('line', { x1: TAIL, y1: SY, x2: HEAD_X, y2: SY, stroke: '#12305a', 'stroke-width': 7, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': '1 1' }, $('spineG'));
+const tailFin = mk('path', { d: `M${TAIL + 4} ${SY} L${TAIL - 46} ${SY - 46} M${TAIL + 4} ${SY} L${TAIL - 46} ${SY + 46}`, fill: 'none', stroke: '#12305a', 'stroke-width': 7, 'stroke-linecap': 'round' }, $('spineG'));
+const headG = mk('g', {}, $('headG'));
+const headBox = mk('path', { d: `M${HEAD_X} ${SY - 120} L1780 ${SY - 120} Q1810 ${SY - 120} 1810 ${SY - 90} L1810 ${SY + 90} Q1810 ${SY + 120} 1780 ${SY + 120} L${HEAD_X} ${SY + 120} L${HEAD_X - 34} ${SY} Z`, fill: '#0a6b62' }, headG);
+const probK = mk('text', { x: HEAD_X + 18, y: SY - 66, class: 'probk' }, headG); probK.textContent = 'EVENT';
+const probT = mk('text', { x: HEAD_X + 18, y: SY - 16, class: 'prob' }, headG);
+(() => { // wrap the problem over lines of ~18 characters
+  const lines = []; let cur = '';
+  DIAGRAM.problem.split(' ').forEach(w => { if ((cur + ' ' + w).trim().length > 18) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); });
+  lines.push(cur);
+  lines.forEach((l, i) => { const s = mk('tspan', { x: HEAD_X + 18, dy: i ? 42 : 0 }, probT); s.textContent = l; });
+})();
+
+CATS.forEach(c => {
+  const g = c.g = mk('g', {}, $('bones'));
+  const ex = c.x - RUN, ey = SY - c.up * RISE;
+  c.bone = mk('line', { x1: c.x, y1: SY, x2: ex, y2: ey, stroke: '#12305a', 'stroke-width': 4, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': '1 1' }, g);
+  const ly = ey - c.up * 34;
+  c.label = mk('g', {}, g);
+  c.labelT = mk('text', { x: ex, y: ly + 10, class: 'cat' }, c.label); c.labelT.textContent = c.name;
+  c.under = mk('line', { x1: ex, y1: ly + 22, x2: ex, y2: ly + 22, stroke: '#0a6b62', 'stroke-width': 4 }, c.label);
+  c.items = c.causes.map((k, j) => {
+    const f = 0.36 + 0.36 * j;                         // fraction up the bone
+    const px = c.x - RUN * f, py = SY - c.up * RISE * f;
+    const ig = mk('g', {}, g);
+    const tick = mk('line', { x1: px, y1: py, x2: px - 46, y2: py, stroke: '#12305a', 'stroke-width': 3, pathLength: 1, 'stroke-dasharray': '1 1' }, ig);
+    const pill = mk('rect', { x: 0, y: py - 24, width: 0, height: 48, rx: 7, fill: '#0a6b62', 'fill-opacity': 0 }, ig);
+    const t = mk('text', { x: px - 60, y: py + 1, class: 'cause' }, ig); t.textContent = k.text;
+    return { ...k, ig, tick, pill, t, px, py };
+  });
+});
+
+/* ---------- steps: 0 = event and spine, 1..5 = one bone each, 6 = systemic causes ---------- */
+const N = CATS.length, LAST = N + 1;
+const WPS = 2.5, words = s => s.trim().split(/\s+/).length;
+const stepWords = s => s === 0 ? words(DIAGRAM.problem) : s <= N ? words(CATS[s - 1].name) + CATS[s - 1].causes.reduce((a, k) => a + words(k.text), 0)
+  : CATS.reduce((a, c) => a + c.causes.filter(k => k.isSystemic).reduce((b, k) => b + words(k.text), 0), 0);
+const BUILD = s => s === 0 ? 1100 : s <= N ? 1300 : 900;          // build time of one step
+const DWELL = s => Math.max(1800, 400 + 1000 * stepWords(s) / WPS); // hold long enough to read it
+
+const focus = (s, i) => s <= 0 ? 1 : s <= N ? (i === s - 1 ? 1 : 0.3) : 1;
+function frame(s, p) {
+  // s = step being built, p = 0..1 progress of that build; everything before s is complete
+  const pe = ease(p);
+  const sp = s === 0 ? ease(span(p, 0, 0.7)) : 1;
+  spine.style.strokeDashoffset = 1 - sp;
+  tailFin.style.opacity = s === 0 ? ease(span(p, 0.55, 0.3)) : 1;
+  headG.style.opacity = s === 0 ? ease(span(p, 0.35, 0.4)) : 1;
+  headG.style.transform = `translateX(${s === 0 ? (1 - ease(span(p, 0.35, 0.5))) * 40 : 0}px)`;
+  CATS.forEach((c, i) => {
+    const g = s > i + 1 ? 1 : s === i + 1 ? p : 0;      // growth of this bone
+    c.bone.style.strokeDashoffset = 1 - ease(span(g, 0, 0.35));
+    c.label.style.opacity = ease(span(g, 0.2, 0.3));
+    const lw = c.labelT.getComputedTextLength() / 2 * ease(span(g, 0.3, 0.3));
+    c.under.setAttribute('x1', +c.labelT.getAttribute('x') - lw); c.under.setAttribute('x2', +c.labelT.getAttribute('x') + lw);
+    c.items.forEach((it, j) => {
+      const k = span(g, 0.4 + 0.2 * j, 0.3);
+      it.tick.style.strokeDashoffset = 1 - ease(k);
+      it.t.style.opacity = ease(span(k, 0.3, 0.7));
+      it.t.setAttribute('x', it.px - 60 + (1 - ease(k)) * 24);
+      // last step: systemic causes fill teal, the rest step back
+      const hi = s === LAST ? ease(span(p, 0.1, 0.6)) : 0;
+      const w = it.t.getComputedTextLength() + 36;
+      it.pill.setAttribute('x', it.px - 60 - w + 18); it.pill.setAttribute('width', w);
+      it.pill.setAttribute('fill-opacity', it.isSystemic ? hi : 0);
+      it.t.classList.toggle('sys-on', !!it.isSystemic && hi > 0.5);
+      it.ig.style.opacity = it.isSystemic ? 1 : lerp(1, 0.3, hi);
+    });
+    const f0 = focus(s - 1, i), f1 = focus(s, i);
+    c.g.style.opacity = lerp(f0, f1, pe);
+  });
+  $('legend').style.opacity = s === LAST ? ease(span(p, 0.4, 0.5)) : 0;
+}
+
+/* ---------- auto timeline (video and ?t=ms): one pure function of time ---------- */
+const T0 = 700, STARTS = []; let tk = T0;
+for (let s = 0; s <= LAST; s++) { STARTS.push(tk); tk += BUILD(s) + DWELL(s); }
+const END = tk;
+function chrome(t) {
+  $('eyebrow').style.opacity = ease(span(t, 0, 400));
+  $('assert').style.transform = `translateY(${(1 - ease(span(t, 120, 700))) * 105}%)`;
+  $('foot').style.opacity = ease(span(t, 400, 500));
+}
+function at(t) {
+  chrome(t);
+  if (t < T0) { frame(0, 0); return; }
+  let s = 0; while (s < LAST && t >= STARTS[s + 1]) s++;
+  frame(s, clamp((t - STARTS[s]) / BUILD(s)));
+}
+
+/* ---------- presenter: click, Space or right arrow for the next step ---------- */
+let step = -1, raf = 0;
+const pos = () => $('pos').textContent = `Step ${Math.max(0, step) + 1} of ${LAST + 1}`;
+function go(s) {
+  cancelAnimationFrame(raf);
+  s = clamp(s, 0, LAST);
+  const back = s < step; step = s; pos();
+  if (back) { chrome(1e9); frame(s, 1); return; }
+  const t0 = performance.now();
+  const loop = now => { const p = (now - t0) / BUILD(s); chrome(1e9); frame(s, p); if (p < 1) raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+}
+function playAll() {
+  cancelAnimationFrame(raf); const t0 = performance.now();
+  const loop = now => { const t = now - t0; at(t); step = 0; while (step < LAST && t >= STARTS[step + 1]) step++; pos(); if (t < END) raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+}
+
+document.fonts.ready.then(() => {
+  if (q.has('t')) { at(+q.get('t')); document.body.dataset.ready = '1'; }
+  else if (matchMedia('(prefers-reduced-motion: reduce)').matches) { step = LAST; chrome(1e9); frame(LAST, 1); pos(); }
+  else { chrome(-1); frame(0, 0); setTimeout(() => { chrome(0); playIntro(); }, 200); }
+});
+function playIntro() { const t0 = performance.now(); const loop = now => { const t = now - t0; chrome(t); if (t < 900) requestAnimationFrame(loop); else go(0); }; requestAnimationFrame(loop); }
+$('frame').addEventListener('click', () => go(step + 1));
+$('next').addEventListener('click', () => go(step + 1));
+$('prev').addEventListener('click', () => go(step - 1));
+$('auto').addEventListener('click', playAll);
+addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(step + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(step - 1); }
+});
+window.__at = at; window.__END = END; window.__KN = STARTS.map(s => [s, 0]);
+</script>

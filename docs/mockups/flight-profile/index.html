@@ -1,0 +1,201 @@
+<title>Flight Profile Scene</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3ef;--grid:rgba(18,48,90,.07);--ink:#12305a;--muted:#4b6584;--teal:#0a6b62;--fill:#0b7d72;--tint:rgba(11,125,114,.08);--page:#cfd6d2;--card:#f7faf8}
+html,body{margin:0;background:var(--page)}
+.stage{padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px;align-items:center}
+.frame{position:relative;width:100%;max-width:1600px;aspect-ratio:16/9;overflow:hidden;border-radius:6px;box-shadow:0 2px 14px rgba(18,48,90,.18)}
+.frame .slide{position:absolute;left:0;top:0;transform-origin:0 0}
+.bar{display:flex;gap:12px;align-items:center;font:500 15px/1.3 Barlow,sans-serif;color:var(--ink);width:100%;max-width:1600px;flex-wrap:wrap}
+.bar button{font:600 15px Barlow,sans-serif;padding:8px 16px;border-radius:6px;border:1.5px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer}
+.bar span{min-width:0}
+.raw .stage{padding:0}.raw .frame{max-width:none;width:1920px;height:1080px;border-radius:0;box-shadow:none}.raw .bar{display:none}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;background-color:var(--bg);color:var(--ink);font-family:Barlow,sans-serif;
+ background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:77px 77px}
+#chart,#gl{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#gl{pointer-events:none}
+.head{position:absolute;left:115px;top:88px;right:115px}
+.eyebrow{font:600 34px/1 'Barlow Condensed',sans-serif;color:var(--teal)}
+h2{font:700 76px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:14px 0 0;overflow:hidden;padding-bottom:4px}
+h2>span{display:block}
+.cards{position:absolute;left:0;top:268px;width:1920px;height:130px}
+.card{position:absolute;top:0;width:300px;transform:translateX(-50%);box-sizing:border-box;padding:18px 22px;border:2px solid rgba(18,48,90,.18);border-radius:8px;background:var(--card);
+ font:600 34px/1.1 Barlow,sans-serif;text-align:center}
+.card.key{background:var(--teal);border-color:var(--teal);color:#fff}
+.card:after{content:'';position:absolute;left:50%;bottom:-13px;width:20px;height:20px;background:inherit;border:inherit;border-top:0;border-left:0;transform:translateX(-50%) rotate(45deg)}
+.foot{position:absolute;left:115px;right:115px;bottom:44px;display:flex;justify-content:space-between;font:500 26px/1 Barlow,sans-serif;color:var(--ink)}
+#chart .ph{font:600 30px 'Barlow Condensed',sans-serif;fill:var(--ink);text-anchor:middle}
+#chart .alt{font:500 22px 'JetBrains Mono',monospace;fill:var(--muted)}
+#chart .ab{font:700 34px 'Barlow Condensed',sans-serif;fill:var(--ink);text-anchor:middle}
+#chart .lat{font:600 30px Barlow,sans-serif;fill:var(--ink)}
+#chart .latk{font:700 30px 'Barlow Condensed',sans-serif;fill:var(--teal)}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<div class="stage"><div class="frame" id="frame"><div class="slide" id="slide">
+  <svg id="chart" viewBox="0 0 1920 1080">
+    <g id="bands"></g>
+    <g id="ground"></g>
+    <path id="plan" fill="none" stroke="#0b7d72" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round" opacity=".55"/>
+    <path id="track" fill="none" stroke="#0b7d72" stroke-width="5" stroke-linecap="round"/>
+    <ellipse id="shadow" rx="80" ry="7" fill="#12305a"/>
+    <g id="labels"></g>
+    <g id="latent"></g>
+  </svg>
+  <canvas id="gl" width="1920" height="1080"></canvas>
+  <div class="head"><div class="eyebrow" id="eyebrow">Threat and Error Management</div><h2><span id="assert">Every Phase Has Threats, Most in the Approach</span></h2></div>
+  <div class="cards" id="cards"></div>
+  <div class="foot" id="foot"><span>CRM 02</span><span>7 / 12</span></div>
+</div></div>
+<div class="bar"><button id="replay" type="button">Replay</button><span>Flight profile scene, round 1. Each phase stays on screen as long as it takes to read its threat. Live 3D in the browser.</span></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const q = new URLSearchParams(location.search);
+if (q.has('t')) document.documentElement.classList.add('raw');
+const $ = id => document.getElementById(id);
+const fit = () => { const w = $('frame').clientWidth; $('slide').style.transform = `scale(${w / 1920})`; };
+fit(); addEventListener('resize', fit);
+
+/* ---------- slide data (same fields as the phase-of-flight template) ---------- */
+const PHASES = [
+  { label: 'Pre-Dep / Taxi', value: 'Late load sheet', x0: 160, x1: 500 },
+  { label: 'TKOF / CLB', value: 'Wind shear', x0: 500, x1: 860 },
+  { label: 'Cruise', value: 'Weather deviation', x0: 860, x1: 1180 },
+  { label: 'Desc / App / Lnd', value: 'Runway change', key: true, x0: 1180, x1: 1560 },
+  { label: 'Taxi / Park', value: 'Busy apron', x0: 1560, x1: 1800 },
+];
+const LATENT = { label: 'Latent', value: 'Unclear procedures' };
+const GY = 800, CY = 470, PX = 190;          // ground line, cruise level, aircraft length in px
+const PATH = `M250 ${GY} L560 ${GY} C670 ${GY} 720 ${CY} 880 ${CY} L1170 ${CY} C1330 ${CY} 1410 ${GY} 1530 ${GY} L1660 ${GY}`;
+
+/* ---------- build the chart ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const mk = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const bands = PHASES.map(p => mk('rect', { x: p.x0, y: 410, width: p.x1 - p.x0, height: GY - 410 + 70, fill: '#0b7d72', 'fill-opacity': 0 }, $('bands')));
+const seps = PHASES.slice(1).map(p => mk('line', { x1: p.x0, y1: 420, x2: p.x0, y2: GY + 70, stroke: '#12305a', 'stroke-opacity': .25, 'stroke-width': 2, 'stroke-dasharray': '6 8' }, $('bands')));
+const gline = mk('line', { x1: 160, y1: GY, x2: 1800, y2: GY, stroke: '#12305a', 'stroke-opacity': .55, 'stroke-width': 3, pathLength: 1 }, $('ground'));
+const ab = [['A', 250], ['B', 1775]].map(([t, x]) => { const g = mk('g', {}, $('ground')); mk('circle', { cx: x, cy: GY, r: 9, fill: '#eef3ef', stroke: '#12305a', 'stroke-width': 3 }, g); const e = mk('text', { x, y: GY + 52, class: 'ab' }, g); e.textContent = t; return g; });
+const alts = [['FL350', CY], ['GND', GY]].map(([t, y]) => { const e = mk('text', { x: 1812, y: y + 8, class: 'alt' }, $('ground')); e.textContent = t; return e; });
+const labels = PHASES.map(p => { const e = mk('text', { x: (p.x0 + p.x1) / 2, y: GY + 52, class: 'ph' }, $('labels')); e.textContent = p.label; return e; });
+// keep A and B clear of the first and last phase labels
+labels[0].setAttribute('x', 375); labels[4].setAttribute('x', 1610);
+const latG = mk('g', {}, $('latent'));
+const latR = mk('rect', { x: 160, y: 892, width: 1640, height: 54, rx: 6, fill: '#12305a', 'fill-opacity': .07, stroke: '#12305a', 'stroke-opacity': .3, 'stroke-width': 2, 'stroke-dasharray': '8 8' }, latG);
+const latK = mk('text', { x: 186, y: 929, class: 'latk' }, latG); latK.textContent = LATENT.label.toUpperCase();
+const latV = mk('text', { x: 310, y: 929, class: 'lat' }, latG); latV.textContent = LATENT.value;
+$('plan').setAttribute('d', PATH); $('track').setAttribute('d', PATH);
+const track = $('track'), LT = track.getTotalLength(); track.style.strokeDasharray = LT;
+const cards = PHASES.map(p => { const d = document.createElement('div'); d.className = 'card' + (p.key ? ' key' : ''); d.textContent = p.value; d.style.left = ((p.x0 + p.x1) / 2) + 'px'; $('cards').appendChild(d); return d; });
+cards.forEach((d, i) => d.style.width = Math.min(300, PHASES[i].x1 - PHASES[i].x0 - 28) + 'px');
+
+/* arc length where the nose enters each phase */
+const lenAtX = x => { let lo = 0, hi = LT; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; track.getPointAtLength(m).x < x ? lo = m : hi = m; } return (lo + hi) / 2; };
+const NOSE = PX / 2;                                  // the aircraft's reference point is its centre; the nose leads by half a length
+const ENTER = PHASES.map((p, i) => i === 0 ? 0 : lenAtX(p.x0 - NOSE));
+
+/* ---------- timeline: dwell in each phase for the time it takes to read it ---------- */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = v => { v = clamp(v); return 1 - Math.pow(1 - v, 3); };
+const smooth = v => { v = clamp(v); return v * v * (3 - 2 * v); };
+const span = (t, s, d) => clamp((t - s) / d);
+const WPS = 2.5, words = s => s.trim().split(/\s+/).length;
+const readMs = p => Math.max(2600, 600 + 1000 * (words(p.label) + words(p.value)) / WPS);
+const T0 = 1500;
+const KN = []; let tk = T0;
+PHASES.forEach((p, i) => { KN.push([tk, ENTER[i]]); tk += readMs(p); });
+KN.push([tk, LT]);
+const PARK = tk, LAT_T = PARK + 300, END = LAT_T + Math.max(2600, 1000 * (words(LATENT.label) + words(LATENT.value)) / WPS);
+const MS = (() => {                                   // monotone cubic; starts and stops at rest
+  const n = KN.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((KN[i + 1][1] - KN[i][1]) / (KN[i + 1][0] - KN[i][0]));
+  m[0] = 0; m[n - 1] = 0;
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]);
+  for (let i = 0; i < n - 1; i++) { if (!d[i]) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b; if (h > 9) { const s = 3 / Math.sqrt(h); m[i] = s * a * d[i]; m[i + 1] = s * b * d[i]; } }
+  return m;
+})();
+function uAt(t) {
+  if (t <= KN[0][0]) return 0; const n = KN.length; if (t >= KN[n - 1][0]) return LT;
+  let i = 0; while (t > KN[i + 1][0]) i++;
+  const [t0, u0] = KN[i], [t1, u1] = KN[i + 1], h = t1 - t0, s = (t - t0) / h;
+  return (2 * s ** 3 - 3 * s ** 2 + 1) * u0 + (s ** 3 - 2 * s ** 2 + s) * h * MS[i] + (-2 * s ** 3 + 3 * s ** 2) * u1 + (s ** 3 - s ** 2) * h * MS[i + 1];
+}
+const phaseAt = t => { let k = -1; KN.forEach(([kt], i) => { if (i < PHASES.length && t >= kt) k = i; }); return k; };
+
+/* ---------- 3D aircraft, side view ---------- */
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(1920, 1080, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.8;
+// screen x = world X, screen y = -world Y; the camera looks slightly down so the wing reads
+const cam = new THREE.OrthographicCamera(0, 1920, 0, -1080, 1, 6000);
+const TILT = 9 * Math.PI / 180;
+cam.position.set(0, Math.sin(TILT) * 3000, Math.cos(TILT) * 3000); cam.lookAt(0, 0, 0);
+cam.left = 0; cam.right = 1920; cam.top = 0; cam.bottom = -1080; cam.updateProjectionMatrix();
+const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(-600, 900, 900);
+scene.add(sun, new THREE.HemisphereLight(0xe3ecf0, 0x6b7b82, 1.0));
+const rig = new THREE.Group(); scene.add(rig);
+let model = null; const gear = [];
+const ready = new Promise(res => new GLTFLoader().load('a321-gear.json', g => {
+  model = g.scene;
+  model.traverse(o => { if (o.name && o.name.startsWith('GEAR_')) gear.push(o); });
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const s = PX / size.x; model.scale.setScalar(s);
+  model.position.set(-c.x * s, -box.min.y * s, -c.z * s);          // pivot: centre of the aircraft, on its wheels
+  rig.add(model); res();
+}));
+
+/* ---------- one pure function: the slide at time t ---------- */
+function at(t) {
+  $('eyebrow').style.opacity = ease(span(t, 0, 400));
+  $('assert').style.transform = `translateY(${(1 - ease(span(t, 120, 700))) * 105}%)`;
+  $('foot').style.opacity = ease(span(t, 500, 500));
+  gline.style.strokeDasharray = '1 1'; gline.style.strokeDashoffset = 1 - ease(span(t, 200, 800));
+  ab.forEach((g, i) => g.style.opacity = ease(span(t, 500 + i * 150, 400)));
+  alts.forEach((e, i) => e.style.opacity = ease(span(t, 700 + i * 120, 400)));
+  $('plan').style.opacity = 0.55 * ease(span(t, 600, 600));
+  seps.forEach((l, i) => l.style.opacity = ease(span(t, 700 + i * 80, 400)));
+  const cur = phaseAt(t);
+  PHASES.forEach((p, i) => {
+    const kin = ease(span(t, 800 + i * 90, 400)), on = ease(span(t, KN[i][0], 500)), act = i === cur && t < PARK ? 1 : 0;
+    labels[i].style.opacity = kin * (0.34 + 0.66 * on);
+    bands[i].setAttribute('fill-opacity', (0.07 * smooth(span(t, KN[i][0], 500)) * (act || t >= PARK ? 1 : 0.45)).toFixed(3));
+    cards[i].style.opacity = on;
+    cards[i].style.transform = `translateX(-50%) translateY(${(1 - on) * 22}px)`;
+  });
+  const lk = ease(span(t, LAT_T, 600));
+  latG.style.opacity = lk; latR.setAttribute('width', 1640 * lk);
+  const u = uAt(t);
+  track.style.strokeDashoffset = LT - u;
+  // aircraft on the path; pitch from the slope, a short flare before touchdown
+  const p = track.getPointAtLength(u), p2 = track.getPointAtLength(Math.min(LT, u + 6)), p1 = track.getPointAtLength(Math.max(0, u - 6));
+  // attitude, not path angle: the vertical scale is exaggerated, so a real pitch is much flatter than the line
+  const ang = Math.atan2(p1.y - p2.y, p2.x - p1.x) * 180 / Math.PI;
+  let pd = ang > 0 ? Math.min(15, ang * 0.3) : Math.max(-2.5, ang * 0.06);
+  if (ang < 0 && GY - p.y < 60) pd = 3 * (1 - (GY - p.y) / 60) * (GY - p.y > 2 ? 1 : 0) + pd * (GY - p.y) / 60;  // flare
+  const pitch = pd * Math.PI / 180;
+  rig.position.set(p.x, -p.y, 0);
+  rig.rotation.set(0, 0, pitch);
+  const up = p.x > 600 && p.x < 1400;                                 // gear up after lift-off, down on final approach
+  gear.forEach(o => o.visible = !up);
+  $('shadow').setAttribute('cx', p.x); $('shadow').setAttribute('cy', GY + 2);
+  const hgt = clamp((GY - p.y) / (GY - CY));
+  $('shadow').setAttribute('rx', 80 * (1 - 0.55 * hgt)); $('shadow').setAttribute('fill-opacity', (0.22 * (1 - hgt)).toFixed(3));
+  $('shadow').style.opacity = ease(span(t, T0 - 400, 400));
+  rig.visible = t > T0 - 400;
+  renderer.render(scene, cam);
+}
+
+/* ---------- playback ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+await Promise.all([ready, document.fonts.ready]);
+let raf = 0;
+function play() { cancelAnimationFrame(raf); const t0 = performance.now(); const loop = now => { const t = now - t0; at(t); if (t < END) raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); }
+if (q.has('t')) { at(+q.get('t')); document.body.dataset.ready = '1'; }
+else if (reduce) at(END); else play();
+$('replay').addEventListener('click', play);
+window.__at = at; window.__END = END; window.__KN = KN;
+</script>

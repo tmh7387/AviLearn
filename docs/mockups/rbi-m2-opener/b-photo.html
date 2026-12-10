@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3ef;--ink:#12305a;--muted:#4b6584;--teal:#0a6b62;--fill:#0b7d72}
+html,body{margin:0;background:#cfd6d2}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Barlow,sans-serif}
+.photo{position:absolute;inset:0;background:url('file:///D:/App%20development/AviLearn/avilearn-app/public/stage/kestrel/a321-approach-coast.jpg') -319px -60px/2300px auto no-repeat}
+/* light panel, angled leading edge like a chart cut-out */
+.panel{position:absolute;left:0;top:0;bottom:0;width:1020px;background:var(--bg);clip-path:polygon(0 0,100% 0,82% 100%,0 100%);
+ background-image:linear-gradient(rgba(18,48,90,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(18,48,90,.07) 1px,transparent 1px);background-size:77px 77px}
+.edge{position:absolute;inset:0;pointer-events:none}
+.text{position:absolute;left:115px;top:96px;width:760px}
+.mod{font:600 44px/1 'Barlow Condensed';color:var(--teal)}
+h1{font:700 118px/.9 'Barlow Condensed';text-transform:uppercase;margin:20px 0 40px}
+ul{list-style:none;margin:0;padding:0;width:700px}
+li{font:500 34px/1.18 Barlow;padding:18px 0;border-top:2px solid rgba(18,48,90,.22);display:grid;grid-template-columns:56px 1fr;align-items:start}
+li:last-child{border-bottom:2px solid rgba(18,48,90,.22)}
+li i{display:block;width:20px;height:20px;margin-top:12px;background:var(--fill);transform:rotate(45deg)}
+.tag{position:absolute;right:56px;top:56px;background:rgba(238,243,239,.92);padding:16px 22px;border-left:5px solid var(--fill);font:500 22px/1.3 Barlow;color:var(--ink)}
+.tag b{display:block;font:600 28px/1 'Barlow Condensed';color:var(--teal);margin-bottom:6px}
+.foot{position:absolute;left:115px;bottom:44px;font:500 22px/1 Barlow;color:var(--muted);display:flex;gap:48px}
+.cred{position:absolute;right:40px;bottom:30px;font:500 16px/1 Barlow;color:#fff;text-shadow:0 1px 3px #12305a}
+</style></head><body>
+<div class="slide">
+  <div class="photo"></div>
+  <div class="panel"></div>
+  <svg class="edge" viewBox="0 0 1920 1080"><line x1="1020" y1="0" x2="836.4" y2="1080" stroke="#0b7d72" stroke-width="6"/>
+    <g stroke="#12305a" stroke-opacity=".5" stroke-width="2">
+      <line x1="1020" y1="77" x2="1000" y2="77"/><line x1="1007" y1="154" x2="987" y2="154"/><line x1="994" y1="231" x2="974" y2="231"/><line x1="981" y1="308" x2="961" y2="308"/><line x1="968" y1="385" x2="948" y2="385"/><line x1="955" y1="462" x2="935" y2="462"/><line x1="942" y1="539" x2="922" y2="539"/><line x1="928" y1="616" x2="908" y2="616"/><line x1="915" y1="693" x2="895" y2="693"/><line x1="902" y1="770" x2="882" y2="770"/><line x1="889" y1="847" x2="869" y2="847"/><line x1="876" y1="924" x2="856" y2="924"/><line x1="863" y1="1001" x2="843" y2="1001"/>
+    </g></svg>
+  <div class="text">
+    <div class="mod">Module 2</div>
+    <h1>RBI, SMS and Internal Assurance</h1>
+    <ul>
+      <li><i></i>Connect RBI principles with SMS processes</li>
+      <li><i></i>Trace the auditor's SRM process</li>
+      <li><i></i>See how hazard data focuses audits</li>
+      <li><i></i>Describe quality and safety assurance roles</li>
+    </ul>
+  </div>
+  <div class="tag"><b>Your SMS tells the auditor</b>where to look first.</div>
+  <div class="foot"><span>RBI M2</span><span>1 / 8</span></div>
+  <div class="cred">Kestrel Pacific is a fictional airline</div>
+</div>
+</body></html>
