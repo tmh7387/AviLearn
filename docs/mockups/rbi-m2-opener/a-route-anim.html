@@ -1,0 +1,90 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3ef;--grid:rgba(18,48,90,.07);--ink:#12305a;--muted:#4b6584;--teal:#0a6b62;--fill:#0b7d72}
+html,body{margin:0;background:#cfd6d2}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;background-color:var(--bg);color:var(--ink);font-family:Barlow,sans-serif;
+ background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:77px 77px}
+#chart{position:absolute;left:940px;top:80px;width:900px;height:900px}
+#flight{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+#wps polygon,#legs polygon{transition:fill 600ms cubic-bezier(.2,.7,.2,1)}
+#wps polygon.on,#legs polygon.on{fill:#0b7d72}
+.head{position:absolute;left:115px;top:150px;width:790px}
+.mod{font:600 44px/1 'Barlow Condensed';color:var(--teal)}
+h1{font:700 128px/.92 'Barlow Condensed';text-transform:uppercase;margin:26px 0 0}
+h1 span{color:var(--teal)}
+#legs{position:absolute;left:115px;top:640px;width:790px;margin:0;padding:0;list-style:none}
+#legs li{position:relative;padding-left:76px;height:76px;display:flex;align-items:center;font:500 36px/1.15 Barlow}
+#legs li svg{position:absolute;left:0;top:16px;width:44px;height:44px}
+#legs li+li:before{content:'';position:absolute;left:20px;top:-18px;height:32px;border-left:4px dashed var(--teal)}
+.foot{position:absolute;left:115px;right:115px;bottom:44px;display:flex;justify-content:space-between;font:500 26px/1 Barlow;color:var(--ink)}
+.still #wps polygon,.still #legs polygon{transition:none}
+</style></head><body>
+<div class="slide">
+  <svg id="chart" data-c="art" viewBox="940 80 900 900">
+    <g fill="none" stroke="#12305a" stroke-opacity=".5" stroke-width="2.5">
+      <circle cx="1385" cy="500" r="160"/><circle cx="1385" cy="500" r="320"/>
+    </g>
+    <g id="ticks" stroke="#12305a" stroke-opacity=".6" stroke-width="2.5"></g>
+    <g font-family="Barlow Condensed" font-weight="600" font-size="42" fill="#12305a">
+      <text x="1385" y="132" text-anchor="middle">360</text>
+      <text x="1746" y="515">090</text>
+      <text x="1024" y="515" text-anchor="end">270</text>
+      <text x="1385" y="900" text-anchor="middle">180</text>
+    </g>
+    <g font-family="Barlow Condensed" font-weight="600" font-size="36" fill="#12305a" stroke="#eef3ef" stroke-width="10" paint-order="stroke" text-anchor="middle">
+      <text x="1385" y="648">5 NM</text>
+      <text x="1385" y="802">10 NM</text>
+    </g>
+    <path d="M945 940 L1785 100" stroke="#0b7d72" stroke-width="5" stroke-linecap="round"/>
+    <g id="wps" fill="#eef3ef" stroke="#0b7d72" stroke-width="4" stroke-linejoin="round">
+      <polygon transform="translate(1278.9 606.1)" points="0,-21 18,11 -18,11"/>
+      <polygon transform="translate(1389.7 495.3)" points="0,-21 18,11 -18,11"/>
+      <polygon transform="translate(1500.5 384.5)" points="0,-21 18,11 -18,11"/>
+      <polygon transform="translate(1611.3 273.7)" points="0,-21 18,11 -18,11"/>
+    </g>
+  </svg>
+  <video id="flight" muted playsinline preload="auto" src="assets/a321-flight.webm"></video>
+  <div class="head" data-c="text" id="head">
+    <div class="mod">Module 2</div>
+    <h1>RBI, SMS and<br>Internal Assurance</h1>
+  </div>
+  <ul id="legs" data-c="text">
+    <li><svg viewBox="0 0 44 44"><polygon points="22,6 39,35 5,35" stroke-linejoin="round" fill="#eef3ef" stroke="#0b7d72" stroke-width="4"/></svg>Connect RBI principles with SMS processes</li>
+    <li><svg viewBox="0 0 44 44"><polygon points="22,6 39,35 5,35" stroke-linejoin="round" fill="#eef3ef" stroke="#0b7d72" stroke-width="4"/></svg>Trace the auditor's SRM process</li>
+    <li><svg viewBox="0 0 44 44"><polygon points="22,6 39,35 5,35" stroke-linejoin="round" fill="#eef3ef" stroke="#0b7d72" stroke-width="4"/></svg>See how hazard data focuses audits</li>
+    <li><svg viewBox="0 0 44 44"><polygon points="22,6 39,35 5,35" stroke-linejoin="round" fill="#eef3ef" stroke="#0b7d72" stroke-width="4"/></svg>Describe quality and safety assurance roles</li>
+  </ul>
+  <div class="foot" data-c="text" id="foot"><span>RBI M2</span><span>1 / 8</span></div>
+</div>
+<script>
+let s='';
+for(let a=0;a<360;a+=10){const r=a*Math.PI/180,L=a%30?12:24,sx=Math.sin(r),cy=Math.cos(r);
+ s+=`<line x1="${1385+320*sx}" y1="${500-320*cy}" x2="${1385+(320+L)*sx}" y2="${500-(320+L)*cy}"/>`}
+document.getElementById('ticks').innerHTML=s;
+
+// ---- flight: one continuous Blender shot (aircraft + shadow, with alpha), 25 fps ----
+// The nose crosses waypoint i at frame CROSS[i]; that waypoint and its objective then fill green.
+const FPS = 25, CROSS = [105, 139, 173, 223];
+const vid = document.getElementById('flight');
+const wps = [...document.querySelectorAll('#wps polygon')], objs = [...document.querySelectorAll('#legs polygon')];
+function sync() {
+  const f = Math.floor(vid.currentTime * FPS + 0.001);
+  CROSS.forEach((c, i) => { const on = f >= c; wps[i].classList.toggle('on', on); objs[i].classList.toggle('on', on); });
+}
+function loop() { sync(); if (!vid.paused && !vid.ended) requestAnimationFrame(loop); }
+const q = new URLSearchParams(location.search);
+if (q.has('t')) {                                   // still frame for checks: ?t=<ms>
+  document.documentElement.classList.add('still');
+  vid.addEventListener('seeked', sync);
+  const seek = () => { vid.currentTime = +q.get('t') / 1000; };
+  if (vid.readyState >= 2) seek(); else vid.addEventListener('loadeddata', seek, { once: true });
+} else {
+  vid.addEventListener('play', () => requestAnimationFrame(loop));
+  vid.addEventListener('ended', sync);
+  vid.play();
+  document.addEventListener('click', () => { vid.currentTime = 0; sync(); vid.play(); });
+}
+</script>
+</body></html>
