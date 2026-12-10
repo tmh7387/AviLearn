@@ -4,7 +4,11 @@ import { agenda, objectives, questions, sectionDivider, titleBumper } from './st
 import { breakSlide, courseMaterials, courseTitle, dayClose, dayOverview, facilitator, icebreaker, keyPoints, moduleOpener } from './opening';
 import { annotatedImage, assertionImage, heroNumber, quoteReference, splitContrast } from './evidence';
 import { causeChain, checklist, phaseOfFlight, procedureFlow, timeline } from './process';
+import { cardRow, compareColumns } from './compare';
+import { cycle, hierarchy, staircase } from './diagram';
 import { exerciseLaunch, knowledgeCheck } from './interaction';
+import { flightProfileScene, routeOpener } from './scene';
+import { fishboneBuild } from './fishbone';
 
 /**
  * Registry of platform templates. Most are core templates for every industry;
@@ -12,6 +16,8 @@ import { exerciseLaunch, knowledgeCheck } from './interaction';
  * Analysis tools shared with the Portal
  * (fishbone, five-why, swiss-cheese, bowtie, risk-matrix, flight-profile,
  * card-sort) arrive in Phase 2 through the avilearn-course-tools package.
+ * fishbone-build and flight-profile-scene are the instructor's presentation
+ * views; they read the same data shapes as the Portal tools.
  */
 const ALL = [
   courseTitle,
@@ -20,6 +26,9 @@ const ALL = [
   dayOverview,
   courseMaterials,
   moduleOpener,
+  routeOpener,
+  flightProfileScene,
+  fishboneBuild,
   keyPoints,
   breakSlide,
   dayClose,
@@ -33,6 +42,11 @@ const ALL = [
   heroNumber,
   splitContrast,
   quoteReference,
+  cardRow,
+  compareColumns,
+  cycle,
+  hierarchy,
+  staircase,
   procedureFlow,
   checklist,
   timeline,

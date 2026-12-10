@@ -16,6 +16,7 @@ export const TEMPLATE_IDS = [
   'course-materials',
   // module start and end
   'module-opener',
+  'route-opener',
   'key-points',
   'break',
   'day-close',
@@ -31,11 +32,18 @@ export const TEMPLATE_IDS = [
   'hero-number',
   'split-contrast',
   'quote-reference',
+  'card-row',
+  'compare-columns',
+  'cycle',
+  'hierarchy',
+  'staircase',
   // process
   'procedure-flow',
   'checklist',
   'timeline',
   'phase-of-flight',
+  'flight-profile-scene',
+  'fishbone-build',
   'cause-chain',
   // interaction
   'knowledge-check',
@@ -53,8 +61,8 @@ export const AssetSchema = z.object({
   url: z.string().min(1),
   /** Optional version for the dark theme, e.g. a 3D render with light lines. */
   urlDark: z.string().min(1).optional(),
-  /** photo: fills its frame (crop). drawing: shown whole (renders, diagrams, logos). */
-  kind: z.enum(['photo', 'drawing']).default('drawing'),
+  /** photo: fills its frame (crop). drawing: shown whole (renders, diagrams, logos). model: a glTF 3D model for motion scenes. */
+  kind: z.enum(['photo', 'drawing', 'model']).default('drawing'),
   /** Source or licence line shown with the image, e.g. "Kestrel Pacific is fictional. AI image." */
   credit: z.string().max(90).optional(),
   alt: z.string().min(1, 'Every image needs alt text'),
@@ -68,21 +76,45 @@ export const SourceRefSchema = z.object({
   page: z.number().int().positive().optional(),
 });
 
-export const StepSchema = z.object({
-  speakerNotes: z.string().trim().min(1, 'Every step needs speaker notes'),
-  lowerThird: z.string().optional(),
-});
+/**
+ * Two kinds of notes per step.
+ *  - speakerNotes: the content. Always read in the automated narration (video).
+ *  - facilitatorNotes: room instructions for a live session ("refer to your
+ *    workbook", "you have 40 minutes"). Shown to the presenter. Left out of the
+ *    narration unless the export asks for them (--facilitator).
+ * A step needs at least one of the two.
+ */
+export const StepSchema = z
+  .object({
+    speakerNotes: z.string().trim().min(1).optional(),
+    facilitatorNotes: z.string().trim().min(1).optional(),
+    lowerThird: z.string().optional(),
+  })
+  .refine((st) => st.speakerNotes || st.facilitatorNotes, 'Every step needs speaker notes or facilitator lines');
 
 export const SlideSpecSchema = z.object({
   id: z.string().min(1),
   templateId: z.enum(TEMPLATE_IDS),
   eyebrow: maxWords(4, 'Eyebrow').optional(),
   assertion: maxWords(STAGE.words.headline, 'Assertion headline').optional(),
+  /** One line under the headline (scenario, setting). Counts toward the word limit. */
+  subhead: maxWords(12, 'Subhead').optional(),
+  /**
+   * The reviewer approved more words than the slide limit, to keep the source
+   * meaning (guided build). State why. The word-limit error becomes a warning.
+   */
+  wordsApproved: z.string().min(3).max(160).optional(),
   data: z.unknown(),
   steps: z.array(StepSchema).min(1).max(8),
   /** Name bar at the bottom: shows for 5 s when the slide opens (facilitator, guest speaker). */
   lowerThird: z.object({ name: maxWords(4, 'Lower third name'), role: maxWords(6, 'Lower third role').optional() }).optional(),
   sourceRefs: z.array(SourceRefSchema).default([]),
+  /**
+   * Where the slide plays. live: classroom only (workshops, breaks, room logistics).
+   * self-study: the self-study player only (e.g. a scored check that replaces a group task).
+   * both (default): everywhere.
+   */
+  delivery: z.enum(['both', 'live', 'self-study']).default('both'),
 });
 
 export const SlideDeckSpecSchema = z.object({

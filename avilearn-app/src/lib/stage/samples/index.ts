@@ -14,7 +14,9 @@ import { GENERAL_SAMPLE } from './general';
  * in a real course.
  */
 
-const n = (...notes: string[]) => notes.map((speakerNotes) => ({ speakerNotes }));
+/** Steps from notes: a string is speaker notes; pass an object for facilitator lines. */
+const n = (...notes: (string | { speakerNotes?: string; facilitatorNotes?: string })[]) =>
+  notes.map((x) => (typeof x === 'string' ? { speakerNotes: x } : x));
 
 const KESTREL = 'Kestrel Pacific is a fictional airline.';
 const render = (id: string, file: string, alt: string, extra = '') => ({
@@ -35,7 +37,8 @@ const livery = (id: string, file: string, alt: string, extra = '') => ({
 const photo = (id: string, url: string, alt: string, credit?: string) => ({ id, url, alt, kind: 'photo' as const, credit });
 const logo = (id: string, alt: string) => ({ id, url: `/stage/samples/${id}.png`, alt, kind: 'drawing' as const });
 
-const assets = [
+/** Shared asset library: Kestrel renders and media, facilitator photo and logos. */
+export const assets = [
   livery('a321-34-liv', 'a321-three-quarter', 'Kestrel Pacific A321neo in airline livery, front three-quarter view, gear down'),
   livery('b787-side-liv', 'b787-side', 'Kestrel Pacific 787-9 in airline livery, left side view, gear down', ' (Sketchfab model, CC BY)'),
   livery('a321-top-liv', 'a321-top', 'Kestrel Pacific A321neo, top view, nose to the right'),
@@ -45,6 +48,8 @@ const assets = [
   livery('a321-tail-liv', 'a321-tail', 'Kestrel Pacific A321neo, vertical fin with the kestrel emblem'),
   livery('b787-tail-liv', 'b787-tail', 'Kestrel Pacific 787-9, vertical fin with the kestrel emblem', ' (Sketchfab model, CC BY)'),
   livery('b787-34-liv', 'b787-three-quarter', 'Kestrel Pacific 787-9 in airline livery, front three-quarter view', ' (Sketchfab model, CC BY)'),
+  { id: 'a321-model', url: '/stage/kestrel/a321-model.json', kind: 'model' as const, alt: 'Kestrel Pacific A321neo seen from above, flying the route' },
+  { id: 'a321-gear', url: '/stage/kestrel/a321-gear.json', kind: 'model' as const, alt: 'Kestrel Pacific A321neo seen from the side, flying gate to gate' },
   render('a321-34', 'a321-three-quarter', 'Kestrel Pacific A321neo, front three-quarter view, gear down'),
   render('a321-side', 'a321-side', 'Kestrel Pacific A321neo, left side view'),
   render('b787-side', 'b787-side', 'Kestrel Pacific 787-9, left side view, gear down', ' (Sketchfab model, CC BY)'),
@@ -61,7 +66,7 @@ const assets = [
   logo('aviation-synergy', 'Aviation Synergy'),
 ];
 
-const FAC_DATA = { name: 'Anthony Houston', logos: ['usaf', 'faa', 'iata', 'nokscoot', 'nok', 'aviation-synergy'], photo: 'fac-photo' };
+export const FAC_DATA = { name: 'Anthony Houston', logos: ['usaf', 'faa', 'iata', 'nokscoot', 'nok', 'aviation-synergy'], photo: 'fac-photo' };
 
 const FACILITATOR = 'Anthony Houston';
 
@@ -150,6 +155,86 @@ export const SMS_SAMPLE: SlideDeckSpecInput = {
       steps: n('Identify: reports, audits, data.', 'Assess: likelihood and severity.', 'Control: reduce the risk to an acceptable level.', 'Monitor: confirm the controls work, then go round again.', 'Ask where their operator is weakest in this cycle.'),
     },
     {
+      id: 'sources', templateId: 'card-row', eyebrow: 'Hazard Sources', assertion: 'Hazards Come From Three Main Sources',
+      data: {
+        cards: [
+          { title: 'Reports', detail: 'Voluntary and mandatory reporting', icon: 'file-text' },
+          { title: 'Audits', detail: 'Internal and external findings', icon: 'clipboard-check' },
+          { title: 'Data', detail: 'FDM and trend analysis', icon: 'chart-line' },
+        ],
+      },
+      steps: n('Three main sources feed the hazard register.', 'Reports: voluntary and mandatory reporting systems.', 'Audits: internal and external audit findings.', 'Data: flight data monitoring and trend analysis.'),
+    },
+    {
+      id: 'reactive', templateId: 'compare-columns', assertion: 'Find Hazards Before the Event',
+      data: {
+        left: { heading: 'Reactive', items: ['Investigate after occurrences'], tag: 'Event-driven' },
+        right: { heading: 'Proactive and Predictive', items: ['Look at normal operations', 'Watch the trends'], tag: 'Data-driven' },
+      },
+      steps: n('Reactive methods only start after something has happened.', 'Proactive and predictive methods look at normal operations and trends, before the event.', 'Most mature operators use all three.'),
+    },
+    {
+      id: 'components', templateId: 'hierarchy', eyebrow: 'ICAO Annex 19', assertion: 'Four Components Make One SMS',
+      data: {
+        root: { title: 'Safety Management System', icon: 'shield-check' },
+        children: [
+          { title: 'Policy', icon: 'file-text' },
+          { title: 'Risk Management', icon: 'triangle-alert' },
+          { title: 'Assurance', icon: 'gauge' },
+          { title: 'Promotion', icon: 'messages-square' },
+        ],
+      },
+      steps: n('The SMS sits on four components.', 'Safety policy and objectives.', 'Safety risk management.', 'Safety assurance.', 'Safety promotion.', 'Every element in your manual maps to one of these four.'),
+    },
+    {
+      id: 'loop', templateId: 'cycle', assertion: 'Assurance Feeds Back Into Risk Management',
+      data: {
+        nodes: [
+          { title: 'Identify', icon: 'search' },
+          { title: 'Assess', icon: 'scale' },
+          { title: 'Control', icon: 'shield-check' },
+          { title: 'Monitor', icon: 'eye' },
+        ],
+        center: 'SRM loop',
+      },
+      steps: n('Identify hazards.', 'Assess the risk.', 'Put controls in place.', 'Monitor the controls, and feed what you learn back into identification.', 'The loop never stops.'),
+    },
+    {
+      id: 'fishbone', templateId: 'fishbone-build', eyebrow: 'Hazard Analysis', assertion: 'Ramp Collision, Causes by Category',
+      wordsApproved: 'Fishbone diagram: every cause stays on screen by design (approved 2026-11-16)',
+      data: {
+        problem: 'Tug struck a parked aircraft',
+        categories: [
+          { name: 'People', causes: [{ text: 'New driver, solo' }] },
+          { name: 'Process', causes: [{ text: 'No wing walker rule', isSystemic: true }, { text: 'Stand plan not briefed' }] },
+          { name: 'Equipment', causes: [{ text: 'Worn tug brakes' }] },
+          { name: 'Management', causes: [{ text: 'Short turnaround targets', isSystemic: true }] },
+          { name: 'Environment', causes: [{ text: 'Wet apron at night' }] },
+        ],
+      },
+      steps: n(
+        'Illustrative ramp event. A tug struck a parked aircraft.',
+        'People: a new driver working alone.',
+        'Process: no wing walker rule, and the stand plan was not briefed.',
+        'Equipment: worn brakes.',
+        'Management: short turnaround targets.',
+        'Environment: a wet apron at night.',
+        'Two causes are systemic. The SMS fixes those, not the driver.',
+      ),
+    },
+    {
+      id: 'maturity', templateId: 'staircase', assertion: 'Hazard Identification Matures in Three Steps',
+      data: {
+        levels: [
+          { title: 'Reactive', detail: 'After the event', icon: 'flag' },
+          { title: 'Proactive', detail: 'From normal operations', icon: 'search' },
+          { title: 'Predictive', detail: 'From trends and data', icon: 'chart-line' },
+        ],
+        highlight: 2,
+      },
+      steps: n('Reactive: we learn after an occurrence.', 'Proactive: we look at normal operations and reports.', 'Predictive: we use trends and data to see the hazard before it bites.', 'Where is your operator today?'),
+    },
+    {
       id: 'split', templateId: 'split-contrast', eyebrow: 'Hazard or Consequence', assertion: 'Record the Condition, Not the Outcome',
       data: { left: { value: 'Hazard', label: 'Condition that could harm' }, right: { value: 'Outcome', label: 'Result to prevent' } },
       steps: n('A hazard is the condition, for example a contaminated runway.', 'The outcome is what could happen: a runway excursion. Keep them apart in the register.'),
@@ -157,12 +242,12 @@ export const SMS_SAMPLE: SlideDeckSpecInput = {
     {
       id: 'kc', templateId: 'knowledge-check',
       data: { question: 'Which is a hazard, not a consequence?', options: ['Runway excursion', 'Contaminated runway', 'Aircraft damage', 'Injury to crew'], answerIndex: 1 },
-      steps: n('Give the room twenty seconds. Ask for a show of hands per option.', 'Contaminated runway is the condition. The others are outcomes.'),
+      steps: [{ speakerNotes: 'Which one is the hazard?', facilitatorNotes: 'Give the room twenty seconds. Ask for a show of hands per option.' }, { speakerNotes: 'Contaminated runway is the condition. The others are outcomes.' }],
     },
     {
       id: 'ex', templateId: 'exercise-launch',
       data: { exercise: 'Build a Risk Profile', tool: 'Risk profile', task: 'Enter three hazards and assess each one with the matrix', minutes: 40, team: true, url: 'portal.avilearn.app' },
-      steps: n('Please refer to your Participant Workbook. Teams open the Portal. Walk the room after ten minutes.'),
+      steps: [{ speakerNotes: 'Teams open the Portal.', facilitatorNotes: 'Please refer to your Participant Workbook. Walk the room after ten minutes.' }],
     },
     {
       id: 'kp', templateId: 'key-points', assertion: 'Module 2 — Key Points',
@@ -180,7 +265,7 @@ export const SMS_SAMPLE: SlideDeckSpecInput = {
     {
       id: 'brk', templateId: 'break',
       data: { kind: 'Tea Break', ended: 'Module 2', next: { code: 'Module 3', title: 'Safety Risk Assessment' }, resume: '10:45' },
-      steps: n('Fifteen minutes. Remind the room of the return time.'),
+      steps: [{ speakerNotes: 'Fifteen minutes.', facilitatorNotes: 'Remind the room of the return time.' }],
     },
   ],
 };
@@ -201,6 +286,11 @@ export const CRM_SAMPLE: SlideDeckSpecInput = {
       id: 'm2', templateId: 'module-opener',
       data: { number: '2', title: 'NOTECHS and the Flight Deck', objectives: ['Name the four NOTECHS categories', 'Rate observable behaviour, not intent', 'Apply the rating scale consistently'], image: 'cruise' },
       steps: n('Module 2. These three objectives set up the scoring exercise at the end.'),
+    },
+    {
+      id: 'route', templateId: 'route-opener',
+      data: { label: 'Module 2', title: 'NOTECHS and the Flight Deck', objectives: [{ text: 'Name the four NOTECHS categories' }, { text: 'Rate observable behaviour, not intent' }, { text: 'Apply the rating scale consistently' }], aircraft: 'a321-model' },
+      steps: n('The same opener as a flight. Each objective lights as the aircraft crosses its waypoint. Read each one as it lights.'),
     },
     { id: 'agenda', templateId: 'agenda', eyebrow: 'Module 2', assertion: 'Module 2 Sessions', data: { items: ['NOTECHS framework', 'Flight deck roles', 'Workload', 'Scoring exercise'] }, steps: n('Walk the four sessions. The scoring exercise closes the module.') },
     { id: 'section', templateId: 'section-divider', data: { number: '2.1', title: 'The NOTECHS Framework' }, steps: n('Section 2.1. The four NOTECHS categories.') },
@@ -240,6 +330,44 @@ export const CRM_SAMPLE: SlideDeckSpecInput = {
         'Taxi and park: a busy apron.',
         'Latent threats affect the whole flight, for example unclear procedures.',
         'Ask each team to name three threats per phase in the Portal exercise.',
+      ),
+    },
+    {
+      id: 'profile', templateId: 'flight-profile-scene', eyebrow: 'Threat and Error Management', assertion: 'Every Phase Has Threats, Most in the Approach',
+      data: {
+        phases: [
+          { value: 'Late load sheet' },
+          { value: 'Wind shear' },
+          { value: 'Weather deviation' },
+          { value: 'Runway change', key: true },
+          { value: 'Busy apron' },
+        ],
+        latent: { label: 'Latent', value: 'Unclear procedures' },
+        aircraft: 'a321-gear',
+      },
+      steps: n('Let the flight run without talking. Then ask: which phase had the most threats on your last line check? SME to check the illustrative threats.'),
+    },
+    {
+      id: 'fishbone', templateId: 'fishbone-build', eyebrow: 'Root Cause Analysis', assertion: 'Unstable Approach, Causes by Category',
+      wordsApproved: 'Fishbone diagram: every cause stays on screen by design (approved 2026-11-16)',
+      data: {
+        problem: 'Unstable approach continued to landing',
+        categories: [
+          { name: 'People', causes: [{ text: 'Fatigue after early report' }, { text: 'Plan continuation bias' }] },
+          { name: 'Process', causes: [{ text: 'No go-around trigger in SOP', isSystemic: true }, { text: 'Late runway change brief' }] },
+          { name: 'Equipment and tools', causes: [{ text: 'Rushed FMS change' }, { text: 'Tailwind not on display' }] },
+          { name: 'Management', causes: [{ text: 'Back-to-back early rosters', isSystemic: true }, { text: 'On-time pressure', isSystemic: true }] },
+          { name: 'Environment', causes: [{ text: 'Tailwind on final' }, { text: 'Night, new airport' }] },
+        ],
+      },
+      steps: n(
+        'Illustrative event. SME to check the causes. The approach was not stable, and the crew continued to land.',
+        'People: fatigue and plan continuation bias.',
+        'Process: no clear go-around trigger, and a late brief.',
+        'Equipment and tools: a rushed FMS change.',
+        'Management: rosters and on-time pressure.',
+        'Environment: tailwind, night, a new airport.',
+        'The systemic causes sit in the organisation. Fix these first, then the teams run their own fishbone in the Portal.',
       ),
     },
     {

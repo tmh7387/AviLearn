@@ -6,6 +6,8 @@ import { PRESENTER_JS } from './runtime';
 import { STAGE } from './tokens';
 import { MotionLog, motionPlan } from './motion';
 import { voiceProblems } from './voice';
+import { SCENE_CSS, SCENE_LIB, SCENE_TEMPLATES, sceneJs } from './templates/scene';
+import { FISHBONE_CSS } from './templates/fishbone';
 import { allowedColors, getThemePack, getVertical, ownerOf, packCss, templateAllowed, type ThemePack, type VerticalPack } from './packs';
 
 export interface StageIssue {
@@ -25,6 +27,8 @@ export interface RenderedSlide {
   words: number;
   texts: VisibleText[];
   notes: string[];
+  /** Facilitator lines per step ('' when none). */
+  facil: string[];
   issues: StageIssue[];
 }
 
@@ -50,7 +54,7 @@ export function renderSlide(
     });
   }
   const parsed = def.schema.safeParse(slide.data);
-  const base = { id: slide.id, templateId: slide.templateId, notes: slide.steps.map((st) => st.speakerNotes) };
+  const base = { id: slide.id, templateId: slide.templateId, notes: slide.steps.map((st) => st.speakerNotes ?? ''), facil: slide.steps.map((st) => st.facilitatorNotes ?? '') };
 
   if (!parsed.success) {
     for (const iss of parsed.error.issues) {
@@ -87,7 +91,7 @@ export function renderSlide(
 
   const showHead = def.needsAssertion || !!slide.assertion;
   const head = showHead
-    ? `${slide.eyebrow ? `<div class="st-eyebrow">${esc(slide.eyebrow)}</div>` : ''}${slide.assertion ? `<h2 class="st-h">${esc(slide.assertion)}</h2>` : ''}`
+    ? `${slide.eyebrow ? `<div class="st-eyebrow">${esc(slide.eyebrow)}</div>` : ''}${slide.assertion ? `<h2 class="st-h">${esc(slide.assertion)}</h2>` : ''}${slide.subhead ? `<p class="st-subhead">${esc(slide.subhead)}</p>` : ''}`
     : '';
 
   let l3 = '';
@@ -95,8 +99,10 @@ export function renderSlide(
     const lt = slide.lowerThird;
     l3 = `<div class="st-l3" aria-hidden="true"><b>${log.t(1, lt.name)}</b>${lt.role ? `<span>${log.t(1, lt.role)}</span>` : ''}</div>`;
   }
-  const words = log.items.reduce((n, t) => n + countWords(t.text), 0) + countWords(slide.assertion ?? '');
-  if (words > W.slideMax) {
+  const words = log.items.reduce((n, t) => n + countWords(t.text), 0) + countWords(slide.assertion ?? '') + countWords(slide.subhead ?? '');
+  if (words > W.slideMax && slide.wordsApproved) {
+    issues.push({ level: 'warn', code: 'words', slideId: slide.id, message: `${words} words on screen, over the limit of ${W.slideMax}. Approved by the reviewer: ${slide.wordsApproved}` });
+  } else if (words > W.slideMax) {
     issues.push({ level: 'error', code: 'words', slideId: slide.id, message: `${words} words on screen; the limit is ${W.slideMax}. Move detail to speaker notes.` });
   } else if (words > W.slideTarget) {
     issues.push({ level: 'warn', code: 'words', slideId: slide.id, message: `${words} words on screen; the target is ${W.slideTarget}.` });
@@ -131,7 +137,7 @@ export function renderSlide(
     `<div class="st-foot"><span class="st-mark"${outro ? ` data-s="1" ${motion.m(1, 'pin')}` : ''}>${theme.markIcon ? MARK_SVG : ''}${esc(theme.product)}</span><span>${esc(deck.module.code)} · ${index + 1} / ${deck.slides.length}</span></div>` +
     `</section>`;
 
-  for (const text of [slide.eyebrow ?? '', slide.assertion ?? '', ...log.items.map((t) => t.text)]) {
+  for (const text of [slide.eyebrow ?? '', slide.assertion ?? '', slide.subhead ?? '', ...log.items.map((t) => t.text)]) {
     for (const message of voiceProblems(text, vertical.voice)) issues.push({ level: 'error', code: 'voice', slideId: slide.id, message });
   }
 
@@ -168,13 +174,33 @@ export interface CompiledDeck {
 }
 
 /** Validate a deck spec and compile it to one self-contained HTML presentation. */
-export function compileDeck(input: SlideDeckSpecInput | unknown): CompiledDeck {
+export interface CompileOptions {
+  /** Base URL of three.js for motion scenes. Default: pinned jsDelivr copy. Use a local copy for offline SCORM. */
+  sceneLib?: string;
+  /**
+   * live (default): the presenter deck. self-study: the learner player. Slides are
+   * kept by their delivery field; narration plays each step and moves on; knowledge
+   * checks are answered and scored; progress, answers and completion are sent as
+   * st:progress, st:answer and st:complete events (the SCORM adapter listens).
+   */
+  mode?: 'live' | 'self-study';
+  /** Self-study narration: audio URL per step, by slide id ('' for none). */
+  audio?: Record<string, string[]>;
+}
+
+/** The slides a mode plays, by each slide's delivery field. */
+export function slidesFor<T extends { delivery?: 'both' | 'live' | 'self-study' }>(slides: T[], mode: 'live' | 'self-study' = 'live'): T[] {
+  return slides.filter((s) => (s.delivery ?? 'both') === 'both' || s.delivery === mode);
+}
+
+export function compileDeck(input: SlideDeckSpecInput | unknown, opts: CompileOptions = {}): CompiledDeck {
   const parsed = SlideDeckSpecSchema.safeParse(input);
   if (!parsed.success) {
     const issues: StageIssue[] = parsed.error.issues.map((i) => ({ level: 'error', code: 'schema', message: `${i.path.join('.')}: ${i.message}` }));
     return { spec: input as SlideDeckSpec, theme: undefined as unknown as ThemePack, vertical: undefined as unknown as VerticalPack, slides: [], issues, html: '' };
   }
-  const spec = parsed.data;
+  const playMode = opts.mode ?? 'live';
+  const spec = { ...parsed.data, slides: slidesFor(parsed.data.slides, playMode) };
   const theme = getThemePack(spec.theme);
   const vertical = getVertical(spec.vertical);
   if (!theme || !vertical) {
@@ -194,22 +220,28 @@ export function compileDeck(input: SlideDeckSpecInput | unknown): CompiledDeck {
   });
   issues.push(...slides.flatMap((s) => s.issues));
 
+  const scenes = spec.slides.some((s) => SCENE_TEMPLATES.includes(s.templateId));
   const meta = {
     theme: mode,
     steps: slides.map((s) => s.steps),
     full: slides.map((s) => s.fullView),
     notes: slides.map((s) => s.notes),
+    facil: slides.map((s) => s.facil),
+    mode: playMode,
+    ids: slides.map((s) => s.id),
+    audio: playMode === 'self-study' ? slides.map((s) => opts.audio?.[s.id] ?? []) : [],
   };
+  const self = playMode === 'self-study';
 
   const html = `<!doctype html>
-<html lang="en" data-theme="${mode}">
+<html lang="en" data-theme="${mode}"${self ? ' class="st-self"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(spec.module.code)} · ${esc(spec.lesson.title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${theme.fonts.googleHref}">
-<style>${packCss(theme)}${SLIDE_CSS}${PRESENTER_CSS}</style>
+${scenes ? `<script type="importmap">${JSON.stringify({ imports: { three: `${opts.sceneLib ?? SCENE_LIB}/build/three.module.js` } })}</script>\n` : ''}<style>${packCss(theme)}${SLIDE_CSS}${FISHBONE_CSS}${scenes ? SCENE_CSS : ''}${PRESENTER_CSS}</style>
 </head>
 <body>
 <main class="st-stage" aria-label="${esc(spec.lesson.title)}">
@@ -217,13 +249,16 @@ export function compileDeck(input: SlideDeckSpecInput | unknown): CompiledDeck {
 ${slides.map((s) => s.html).join('\n')}
 </div>
 </main>
-<aside class="st-notes" hidden><b>Speaker notes</b><p></p></aside>
+<aside class="st-notes" hidden><b>Speaker notes</b><p></p><b class="st-facil">Facilitator</b><p class="st-facil"></p></aside>
 <nav class="st-hud" aria-label="Presenter controls">
 <button type="button" data-a="prev" aria-label="Back">‹</button><span class="st-pos"></span><button type="button" data-a="next" aria-label="Next">›</button>
+${self ? '<button type="button" data-a="play" class="st-play-b">Pause</button><span class="st-score" hidden></span>' : ''}
 <button type="button" data-a="notes">Notes</button><button type="button" data-a="theme">Light/Dark</button><button type="button" data-a="fs">Full screen</button><button type="button" data-a="motion">Motion</button>
 </nav>
-<script type="application/json" id="st-meta">${JSON.stringify(meta).replace(/</g, '\\u003c')}</script>
-<script>${PRESENTER_JS}</script>
+${self ? `<div class="st-prog" aria-hidden="true"><i></i></div>
+<div class="st-start"><div><p class="st-start-k">${esc(spec.module.code)}</p><h1>${esc(spec.module.title)}</h1><button type="button" data-a="start">Start</button><p class="st-start-h">Narration plays and the module moves on by itself. Space or click goes to the next step. The module waits for your answer to each question.</p></div></div>
+` : ''}<script type="application/json" id="st-meta">${JSON.stringify(meta).replace(/</g, '\\u003c')}</script>
+<script>${PRESENTER_JS}</script>${scenes ? `\n<script>${sceneJs(opts.sceneLib ?? SCENE_LIB)}</script>` : ''}
 </body>
 </html>`;
 

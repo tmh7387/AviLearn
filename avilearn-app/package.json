@@ -12,6 +12,8 @@
     "test:stage": "tsx --test test/stage.test.ts",
     "stage:build": "tsx scripts/stage-build.ts",
     "stage:check": "node scripts/stage-check.mjs",
+    "stage:video": "tsx scripts/video/stage-video.ts",
+    "stage:package": "tsx scripts/package/stage-package.ts",
     "test:gate": "tsx --test test/quality-gate.test.ts",
     "gate:live": "tsx scripts/gate-live.ts"
   },
@@ -40,6 +42,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
     "playwright": "^1.63.0",
+    "three": "0.170.0",
     "tsx": "^4.20.3",
     "typescript": "^5"
   }
