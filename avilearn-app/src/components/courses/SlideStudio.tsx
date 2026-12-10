@@ -527,15 +527,19 @@ export function SlideStudio({ lessonId, lessonTitle, initialSlide, onClose, onSa
       setMessages(prev => [...prev, assistantMessage]);
       setStreamingExplanation('');
 
-      if (newHtml) {
+      // newHtml is set inside processEvent, a closure, so TS narrows it to
+      // null here. Read it back with its declared type.
+      const resultHtml = newHtml as string | null;
+      if (resultHtml) {
         // If we edited per-slide, splice the result back into the full doc
-        let finalHtml = newHtml;
-        if (slideEditContext) {
+        let finalHtml = resultHtml;
+        const editContext = slideEditContext as { slideIndex: number; parsed: ParsedSlides } | null;
+        if (editContext) {
           finalHtml = spliceSlideBack(
             stripSelectionBridge(currentHtml),
-            slideEditContext.slideIndex,
-            newHtml,
-            slideEditContext.parsed,
+            editContext.slideIndex,
+            resultHtml,
+            editContext.parsed,
           );
         }
         setCurrentHtml(finalHtml);
