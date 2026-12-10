@@ -3,14 +3,16 @@ import { s } from '../html';
 import { label } from '../schema';
 import { STAGE } from '../tokens';
 import { defineTemplate } from './types';
+import { causeDiagramToTeaching, type CauseDiagramValue } from '@avilearn/course-tools/cause-diagram';
 
 /**
  * fishbone-build (core): a fishbone (Ishikawa) diagram that builds one
  * category per step, then marks the systemic causes.
  *
- * Data uses the same shape as the Portal fishbone exercise
- * (avilearn-portal lib/iosa/fishbone.ts): problem, categories with causes,
- * and isSystemic on a cause. The Portal tool is where teams fill in their own
+ * Data uses the same shape as the Portal fishbone exercise. The shape lives
+ * in the shared package @avilearn/course-tools (cause-diagram): problem,
+ * categories with causes, and isSystemic on a cause.
+ * fishboneFromCauseDiagram() turns a team's saved diagram into this slide. The Portal tool is where teams fill in their own
  * diagram; this template is the instructor's worked example.
  *
  * Steps: 1 = the event and the spine. 2..n+1 = one category bone with its
@@ -131,6 +133,17 @@ export const fishboneBuild = defineTemplate({
     </div>`;
   },
 });
+
+/**
+ * Slide data for fishbone-build from a cause diagram saved in the Portal
+ * (CAUSE_DIAGRAM or FISHBONE section). Top-level causes only, at most 5
+ * categories and 3 causes each; flagged causes are kept first. The deck
+ * compiler still checks the word limits.
+ */
+export function fishboneFromCauseDiagram(value: CauseDiagramValue, systemicLabel?: string) {
+  const t = causeDiagramToTeaching(value, { maxCategories: 5, maxCauses: 3 });
+  return { ...t, ...(systemicLabel ? { systemicLabel } : {}) };
+}
 
 export const FISHBONE_CSS = `
 /* fishbone-build: drawn in slide pixels over the whole slide */

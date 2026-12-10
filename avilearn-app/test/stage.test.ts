@@ -193,3 +193,27 @@ test('build scenes: GSAP loads only on decks with a build slide, from buildLib w
   // the presenter tells build scenes about every step
   assert.ok(b.html.includes("'st:step'"));
 });
+
+test('every Engine template named in the shared course tools registry exists', async () => {
+  const { COURSE_TOOLS } = await import('@avilearn/course-tools/tools');
+  for (const tool of COURSE_TOOLS) {
+    if (tool.engine) assert.ok(TEMPLATES.has(tool.engine as never), `${tool.id}: no Engine template "${tool.engine}"`);
+  }
+});
+
+test('a Portal cause diagram becomes a valid fishbone-build slide', async () => {
+  const { fishboneFromCauseDiagram } = await import('../src/lib/stage/templates/fishbone');
+  const cause = (id: string, text: string, isSystemic = false) => ({ id, text, level: 1, isSystemic });
+  const data = fishboneFromCauseDiagram({
+    problem: 'Runway excursion',
+    categories: [
+      { id: 'c0', name: 'People', color: '#000', causes: [cause('a', 'Fatigue'), cause('b', 'No CRM refresher', true)] },
+      { id: 'c1', name: 'Process', color: '#000', causes: [cause('c', 'Late briefing')] },
+      { id: 'c2', name: 'Equipment', color: '#000', causes: [cause('d', 'Worn brakes'), cause('e', '')] },
+      { id: 'c3', name: 'Environment', color: '#000', causes: [] },
+    ],
+  });
+  assert.equal(data.categories.length, 3);
+  const parsed = TEMPLATES.get('fishbone-build' as never)!.schema.safeParse(data);
+  assert.ok(parsed.success, JSON.stringify(parsed.error?.issues));
+});
