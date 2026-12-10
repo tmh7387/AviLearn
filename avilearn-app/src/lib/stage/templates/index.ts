@@ -9,6 +9,11 @@ import { cycle, hierarchy, staircase } from './diagram';
 import { exerciseLaunch, knowledgeCheck } from './interaction';
 import { flightProfileScene, routeOpener } from './scene';
 import { fishboneBuild } from './fishbone';
+import { MEDICAL_CSS, MEDICAL_TEMPLATES } from './medical';
+import { HOSPITALITY_CSS, HOSPITALITY_TEMPLATES } from './hospitality';
+
+/** Extra CSS for each industry pack's domain templates, keyed by pack id. */
+export const PACK_CSS: Record<string, string> = { medical: MEDICAL_CSS, hospitality: HOSPITALITY_CSS };
 
 /**
  * Registry of platform templates. Most are core templates for every industry;
@@ -54,6 +59,8 @@ const ALL = [
   causeChain,
   knowledgeCheck,
   exerciseLaunch,
+  ...MEDICAL_TEMPLATES,
+  ...HOSPITALITY_TEMPLATES,
 ] as TemplateDef<unknown>[];
 
 export const TEMPLATES: ReadonlyMap<TemplateId, TemplateDef<unknown>> = new Map(ALL.map((t) => [t.id, t]));

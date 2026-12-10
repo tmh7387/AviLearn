@@ -1,6 +1,6 @@
 import { esc, MARK_SVG, TextLog, countWords, type VisibleText } from './html';
 import { SlideDeckSpecSchema, type SlideDeckSpec, type SlideDeckSpecInput, type SlideSpec, type StageAsset } from './schema';
-import { getTemplate, stepCount } from './templates';
+import { getTemplate, PACK_CSS, stepCount } from './templates';
 import { PRESENTER_CSS, SLIDE_CSS } from './styles';
 import { PRESENTER_JS } from './runtime';
 import { STAGE } from './tokens';
@@ -8,11 +8,12 @@ import { MotionLog, motionPlan } from './motion';
 import { voiceProblems } from './voice';
 import { SCENE_CSS, SCENE_LIB, SCENE_TEMPLATES, sceneJs } from './templates/scene';
 import { FISHBONE_CSS } from './templates/fishbone';
+import { dataProblems } from './privacy';
 import { allowedColors, getThemePack, getVertical, ownerOf, packCss, templateAllowed, type ThemePack, type VerticalPack } from './packs';
 
 export interface StageIssue {
   level: 'error' | 'warn';
-  code: 'schema' | 'pack' | 'template' | 'assertion' | 'steps' | 'words' | 'words-step' | 'color' | 'voice' | 'motion';
+  code: 'schema' | 'pack' | 'template' | 'assertion' | 'steps' | 'words' | 'words-step' | 'color' | 'voice' | 'motion' | 'review' | 'privacy' | 'licence';
   slideId?: string;
   message: string;
 }
@@ -134,11 +135,17 @@ export function renderSlide(
   const html =
     `<section class="st-slide t-${slide.templateId}"${def.sequence ? ` data-seq="${def.sequence}"` : ''}${slide.lowerThird ? ' data-l3' : ''} data-id="${esc(slide.id)}" aria-label="Slide ${index + 1}">` +
     `<div class="st-in">${head}<div class="st-body">${body}</div></div>${l3}` +
-    `<div class="st-foot"><span class="st-mark"${outro ? ` data-s="1" ${motion.m(1, 'pin')}` : ''}>${theme.markIcon ? MARK_SVG : ''}${esc(theme.product)}</span><span>${esc(deck.module.code)} · ${index + 1} / ${deck.slides.length}</span></div>` +
+    `<div class="st-foot"><span class="st-mark"${outro ? ` data-s="1" ${motion.m(1, 'pin')}` : ''}>${theme.markIcon ? MARK_SVG : ''}${esc(theme.product)}</span>${deck.sample ? `<span class="st-sample">${esc(vertical.sampleNotice)}</span>` : ''}<span>${esc(deck.module.code)} · ${index + 1} / ${deck.slides.length}</span></div>` +
     `</section>`;
 
   for (const text of [slide.eyebrow ?? '', slide.assertion ?? '', slide.subhead ?? '', ...log.items.map((t) => t.text)]) {
-    for (const message of voiceProblems(text, vertical.voice)) issues.push({ level: 'error', code: 'voice', slideId: slide.id, message });
+    for (const message of voiceProblems(text, vertical.voice, vertical.terms)) issues.push({ level: 'error', code: 'voice', slideId: slide.id, message });
+  }
+  if (vertical.dataChecks?.length) {
+    const said = slide.steps.flatMap((st) => [st.speakerNotes ?? '', st.facilitatorNotes ?? '']);
+    for (const text of [slide.eyebrow ?? '', slide.assertion ?? '', slide.subhead ?? '', ...log.items.map((t) => t.text), ...said]) {
+      for (const message of dataProblems(text, vertical.dataChecks)) issues.push({ level: 'error', code: 'privacy', slideId: slide.id, message });
+    }
   }
 
   issues.push(...auditColors(html, theme, slide.id));
@@ -188,6 +195,42 @@ export interface CompileOptions {
   audio?: Record<string, string[]>;
 }
 
+export const SAMPLE_CSS = `.st-sample{font:700 22px/1 var(--s-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--s-accent);border:2px solid var(--s-accent);border-radius:4px;padding:6px 12px}`;
+
+/** Deck-level form checks for packs whose content comes from the customer's experts. */
+export function deckIssues(spec: SlideDeckSpec, vertical: VerticalPack): StageIssue[] {
+  if (vertical.contentBy !== 'customer-expert') return [];
+  const used = new Set(JSON.stringify(spec.slides.map((s) => s.data)).match(/"[^"]+"/g)?.map((v) => v.slice(1, -1)) ?? []);
+  return spec.assets
+    .filter((a) => used.has(a.id) && !a.credit?.trim())
+    .map((a) => ({ level: 'error' as const, code: 'licence' as const, message: `Image "${a.id}" has no credit. Add its source and licence.` }));
+}
+
+/**
+ * What stops a deck from release (package, video, Portal publish). A SAMPLE
+ * deck never releases. A pack with a reviewer role needs a named reviewer and
+ * a sign-off date. Callers add every compile error on top.
+ */
+export function releaseIssues(spec: SlideDeckSpec, vertical: VerticalPack): StageIssue[] {
+  const out: StageIssue[] = [];
+  if (spec.sample) out.push({ level: 'error', code: 'review', message: `SAMPLE deck: it shows "${vertical.sampleNotice}" and cannot be released.` });
+  if (vertical.reviewerRole && !spec.review?.signedOffAt) {
+    out.push({
+      level: 'error',
+      code: 'review',
+      message: `${vertical.name} pack: a named ${vertical.reviewerRole.toLowerCase()} from ${spec.review?.owner ?? 'the content owner'} must sign off this deck before release (review.signedOffAt).`,
+    });
+  }
+  return out;
+}
+
+/** True when nothing blocks release: no compile errors and no release issues. */
+export function canRelease(deck: CompiledDeck): { ok: boolean; blockers: StageIssue[] } {
+  if (!deck.vertical) return { ok: false, blockers: deck.issues };
+  const blockers = [...deck.issues.filter((i) => i.level === 'error'), ...releaseIssues(deck.spec, deck.vertical)];
+  return { ok: blockers.length === 0, blockers };
+}
+
 /** The slides a mode plays, by each slide's delivery field. */
 export function slidesFor<T extends { delivery?: 'both' | 'live' | 'self-study' }>(slides: T[], mode: 'live' | 'self-study' = 'live'): T[] {
   return slides.filter((s) => (s.delivery ?? 'both') === 'both' || s.delivery === mode);
@@ -219,6 +262,9 @@ export function compileDeck(input: SlideDeckSpecInput | unknown, opts: CompileOp
     return renderSlide(spec, sl, i, assets, theme, vertical);
   });
   issues.push(...slides.flatMap((s) => s.issues));
+  issues.push(...deckIssues(spec, vertical));
+  // Before release these are errors (see releaseIssues); while drafting they are warnings.
+  issues.push(...releaseIssues(spec, vertical).map((i) => ({ ...i, level: 'warn' as const })));
 
   const scenes = spec.slides.some((s) => SCENE_TEMPLATES.includes(s.templateId));
   const meta = {
@@ -241,7 +287,7 @@ export function compileDeck(input: SlideDeckSpecInput | unknown, opts: CompileOp
 <title>${esc(spec.module.code)} · ${esc(spec.lesson.title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${theme.fonts.googleHref}">
-${scenes ? `<script type="importmap">${JSON.stringify({ imports: { three: `${opts.sceneLib ?? SCENE_LIB}/build/three.module.js` } })}</script>\n` : ''}<style>${packCss(theme)}${SLIDE_CSS}${FISHBONE_CSS}${scenes ? SCENE_CSS : ''}${PRESENTER_CSS}</style>
+${scenes ? `<script type="importmap">${JSON.stringify({ imports: { three: `${opts.sceneLib ?? SCENE_LIB}/build/three.module.js` } })}</script>\n` : ''}<style>${packCss(theme)}${SLIDE_CSS}${FISHBONE_CSS}${SAMPLE_CSS}${PACK_CSS[vertical.id] ?? ''}${scenes ? SCENE_CSS : ''}${PRESENTER_CSS}</style>
 </head>
 <body>
 <main class="st-stage" aria-label="${esc(spec.lesson.title)}">

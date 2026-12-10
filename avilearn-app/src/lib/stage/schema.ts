@@ -48,6 +48,17 @@ export const TEMPLATE_IDS = [
   // interaction
   'knowledge-check',
   'exercise-launch',
+  // medical pack
+  'clinical-pathway',
+  'sbar-handover',
+  'dose-check',
+  'anatomy-callout',
+  'procedure-checklist',
+  // hospitality pack
+  'guest-journey',
+  'service-recovery',
+  'service-dialogue',
+  'role-play-brief',
 ] as const;
 
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -117,6 +128,17 @@ export const SlideSpecSchema = z.object({
   delivery: z.enum(['both', 'live', 'self-study']).default('both'),
 });
 
+export const ReviewSchema = z.object({
+  /** Organisation that owns the content and its accuracy. */
+  owner: z.string().trim().min(2),
+  /** The named person who checked the content. */
+  reviewer: z.object({ name: z.string().trim().min(3), role: z.string().trim().min(2) }),
+  /** ISO date of the sign-off. Leave out until the reviewer signs. */
+  signedOffAt: z.string().regex(/^\d{4}-\d{2}-\d{2}/, 'Use an ISO date, e.g. 2027-03-01').optional(),
+  /** Spec hash or version the reviewer saw. */
+  version: z.string().max(80).optional(),
+});
+
 export const SlideDeckSpecSchema = z.object({
   specVersion: z.literal('stage/1'),
   programme: z.string().min(1),
@@ -131,6 +153,16 @@ export const SlideDeckSpecSchema = z.object({
   /** Light or dark at start. Defaults to the theme pack's mode. */
   defaultTheme: z.enum(['light', 'dark']).optional(),
   assets: z.array(AssetSchema).default([]),
+  /**
+   * SAMPLE test deck: dummy text only. Every slide shows the pack's sample
+   * notice, and the deck can never be released.
+   */
+  sample: z.boolean().default(false),
+  /**
+   * Content owner and sign-off. Required before release in packs whose content
+   * comes from the customer's experts (see VerticalPack.reviewerRole).
+   */
+  review: ReviewSchema.optional(),
   slides: z.array(SlideSpecSchema).min(1),
 });
 

@@ -25,7 +25,16 @@ export const BANNED_PHRASES: VoiceRule[] = [
   { pattern: /\b(simply put|the bottom line|here'?s the thing|the secret)\b/i, why: 'Filler.' },
 ];
 
-export function voiceProblems(text: string, extra: VoiceRule[] = []): string[] {
+/**
+ * Voice problems in one piece of visible text. `terms` are an industry's own
+ * terms of art (e.g. "guest journey" in hospitality): the core rules skip them,
+ * the pack's own rules still see the full text.
+ */
+export function voiceProblems(text: string, extra: VoiceRule[] = [], terms: RegExp[] = []): string[] {
   const t = text.trim();
-  return [...BANNED_PHRASES, ...extra].filter((r) => r.pattern.test(t)).map((r) => `"${t}": ${r.why}`);
+  const core = terms.reduce((acc, re) => acc.replace(new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`), ' '), t);
+  return [
+    ...BANNED_PHRASES.filter((r) => r.pattern.test(core)),
+    ...extra.filter((r) => r.pattern.test(t)),
+  ].map((r) => `"${t}": ${r.why}`);
 }

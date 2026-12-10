@@ -177,3 +177,76 @@ test('self-study mode: delivery filter, audio per step, scored checks', () => {
   assert.ok(self.html.includes('class="st-self"') && self.html.includes('data-kc-a="0"') && self.html.includes('audio/1.mp3'));
   assert.ok(!live.html.includes('st-start"'));
 });
+
+test('medical pack: templates, SAMPLE notice, patient data, licence and release rules', async () => {
+  const { MEDICAL_SAMPLE } = await import('../src/lib/stage/samples/medical');
+  const { canRelease } = await import('../src/lib/stage/compiler');
+  const base = structuredClone(MEDICAL_SAMPLE) as SlideDeckSpecInput & { review?: unknown; sample?: boolean };
+
+  const out = compileDeck(base);
+  assert.equal(out.issues.filter((i) => i.level === 'error').length, 0);
+  assert.ok(out.html.includes('SAMPLE: not clinical guidance'), 'sample notice on slides');
+  const rel = canRelease(out);
+  assert.equal(rel.ok, false, 'a SAMPLE deck never releases');
+  assert.ok(rel.blockers.some((b) => /cannot be released/.test(b.message)));
+  assert.ok(rel.blockers.some((b) => /clinical reviewer/.test(b.message)));
+
+  // Signed off and not a sample: release is clear.
+  const signed = { ...structuredClone(base), sample: false, review: { owner: 'Sample Hospital', reviewer: { name: 'Dr Sample Reviewer', role: 'Clinical reviewer' }, signedOffAt: '2027-03-01' } };
+  assert.equal(canRelease(compileDeck(signed)).ok, true);
+
+  // Patient data in notes or on screen is an error.
+  const leak = structuredClone(base);
+  leak.slides[3].steps[0] = { speakerNotes: 'Mrs Jones, DOB 03/04/1956, MRN 123 456 7890.' };
+  const leakIssues = compileDeck(leak).issues.filter((i) => i.code === 'privacy');
+  assert.ok(leakIssues.length >= 3, `privacy issues: ${leakIssues.map((i) => i.message).join(' | ')}`);
+
+  // An image with no credit is a licence error.
+  const noCredit = structuredClone(base);
+  delete (noCredit.assets![0] as { credit?: string }).credit;
+  assert.ok(compileDeck(noCredit).issues.some((i) => i.code === 'licence' && i.level === 'error'));
+
+  // Medical templates belong to the medical pack only.
+  const inAviation = { ...structuredClone(base), vertical: 'aviation' };
+  assert.ok(compileDeck(inAviation).issues.some((i) => i.code === 'pack' && /Medical pack/.test(i.message)));
+
+  // Absolute clinical claims fail the voice check.
+  const claim = structuredClone(base);
+  claim.slides[2].assertion = 'This Pathway Is 100% Safe';
+  assert.ok(compileDeck(claim).issues.some((i) => i.code === 'voice'));
+});
+
+test('aviation decks need no reviewer sign-off to release', () => {
+  const out = compileDeck(SAMPLE_DECKS.sms);
+  assert.equal(out.issues.filter((i) => i.code === 'review').length, 0);
+});
+
+test('hospitality pack: templates, SAMPLE notice, guest data and release rules', async () => {
+  const { HOSPITALITY_SAMPLE } = await import('../src/lib/stage/samples/hospitality');
+  const { canRelease } = await import('../src/lib/stage/compiler');
+  const base = structuredClone(HOSPITALITY_SAMPLE) as SlideDeckSpecInput & { review?: unknown; sample?: boolean };
+
+  const out = compileDeck(base);
+  assert.deepEqual(out.issues.filter((i) => i.level === 'error').map((i) => i.message), []);
+  assert.ok(out.html.includes('st-sample'), 'sample notice on slides');
+  const rel = canRelease(out);
+  assert.equal(rel.ok, false);
+  assert.ok(rel.blockers.some((b) => /Training manager|training manager/.test(b.message)));
+
+  const signed = { ...structuredClone(base), sample: false, review: { owner: 'Sample Hotel', reviewer: { name: 'Sample Manager', role: 'Training manager' }, signedOffAt: '2027-03-01' } };
+  assert.equal(canRelease(compileDeck(signed)).ok, true);
+
+  // Guest personal data is an error.
+  const leak = structuredClone(base);
+  leak.slides[4].steps[0] = { speakerNotes: 'Mr Smith in 412, email smith@example.com, card 4111 1111 1111 1111.' };
+  assert.ok(compileDeck(leak).issues.filter((i) => i.code === 'privacy').length >= 2);
+
+  // Marketing claims fail the voice check.
+  const claim = structuredClone(base);
+  claim.slides[2].assertion = 'A World-Class Guest Journey';
+  assert.ok(compileDeck(claim).issues.some((i) => i.code === 'voice'));
+
+  // Hospitality templates belong to the hospitality pack only.
+  const inMedical = { ...structuredClone(base), vertical: 'medical' };
+  assert.ok(compileDeck(inMedical).issues.some((i) => i.code === 'pack' && /Hospitality pack/.test(i.message)));
+});

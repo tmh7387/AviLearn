@@ -21,6 +21,8 @@ A deck sets two packs:
 | `studio-neutral` | Theme | Test theme. Proves that the brand is a setting |
 | `aviation` | Industry | Owns `phase-of-flight` (the 5 Portal phases, A to B, any topic). Default |
 | `general` | Industry | Core templates only |
+| `medical` | Industry | `clinical-pathway`, `sbar-handover`, `dose-check`, `anatomy-callout`, `procedure-checklist`. Patient data check. Clinical reviewer signs off |
+| `hospitality` | Industry | `guest-journey`, `service-recovery`, `service-dialogue`, `role-play-brief`. Room inspections use the core `checklist`. Personal data check. Training manager signs off |
 
 ## Add a theme pack
 
@@ -34,11 +36,26 @@ A deck sets two packs:
 
 ## Add an industry pack
 
-1. Add a `VerticalPack` in `packs/verticals.ts`: `id`, `name`, `contentBy`, `templates`, `voice`.
-2. A domain template goes in the pack's `templates` list. The compiler rejects it in any other pack.
-3. Add voice rules only for words that are wrong in that industry.
-4. Add the pack to `VERTICAL_PACKS`.
-5. Make one test deck with SAMPLE text only.
+1. Add a `VerticalPack` in `packs/verticals.ts`: `id`, `name`, `contentBy`, `templates`, `voice`, `sampleNotice`, `brief`.
+2. Domain templates go in `templates/<pack>.ts`, with their CSS in `<PACK>_CSS`. Add the ids to `TEMPLATE_IDS` in `schema.ts`, the templates to `ALL` and the CSS to `PACK_CSS` in `templates/index.ts`. The compiler rejects a domain template in any other pack.
+3. Add voice rules only for words that are wrong in that industry. Add `terms` for the industry's own words that the core rules would flag (hospitality: "guest journey").
+4. Set `reviewerRole` (the customer's sign-off role) and `dataChecks` (`patient-data` or `personal-data`).
+5. Write the `brief`: the conversion rules the AI content developer follows for this industry (what never to change, how to map source material to templates, image licences, who owns accuracy).
+6. Add the pack to `VERTICAL_PACKS`.
+7. Make one test deck with SAMPLE text only (`sample: true`) in `samples/<pack>.ts` and add it to `SAMPLE_DECKS`.
+
+## Framework rules (customer-expert packs)
+
+The compiler checks these for every pack with `contentBy: 'customer-expert'`:
+
+| Rule | Level | What it checks |
+|---|---|---|
+| `privacy` | Error | On-screen text and notes against the pack's `dataChecks`: names with a title, emails, phone and card numbers; for `patient-data` also dates of birth, record numbers, full dates and bed or ward |
+| `licence` | Error | Every image used has a `credit` |
+| `review` | Release blocker | `sample: true` decks never release. Packs with a `reviewerRole` need `review.signedOffAt` |
+| SAMPLE notice | Display | `sample: true` shows the pack's `sampleNotice` in every slide footer |
+
+`canRelease(compiled)` in `compiler.ts` returns `{ ok, blockers }`. The package, video and publish scripts do not call it yet.
 
 ## Content rule outside aviation (Anthony, 12 Nov 2026)
 

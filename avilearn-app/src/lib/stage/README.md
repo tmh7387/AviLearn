@@ -18,9 +18,10 @@ No AI writes HTML, CSS or SVG. Templates draw everything from `tokens.ts`.
 |---|---|
 | `tokens.ts` | Sizes, word limits, step opacities, motion, video format. Contrast helpers |
 | `packs/themes.ts` | Theme packs (brand): colours, fonts, heading case, display scale, org and product names. `nav-chart` (default) and `studio-neutral` (test) |
-| `packs/verticals.ts` | Industry packs: the domain templates each industry owns, plus extra voice rules. `aviation` (default) and `general` |
+| `privacy.ts` | Personal and patient data patterns for the `privacy` check |
+| `packs/verticals.ts` | Industry packs: the domain templates each industry owns, plus extra voice rules. `aviation` (default), `general`, `medical` and `hospitality`. Each customer-expert pack has a sign-off role, data checks, a SAMPLE notice and a conversion brief |
 | `schema.ts` | Deck and slide spec (Zod) |
-| `templates/` | 34 templates. Core templates work in every pack. A domain template (for example `phase-of-flight`) works only in its industry pack. Each has a data schema, a build plan and a renderer. `opening.ts` holds the course opening and module start/end slides |
+| `templates/` | 43 templates. Core templates work in every pack. A domain template (for example `phase-of-flight`) works only in its industry pack. Each has a data schema, a build plan and a renderer. `opening.ts` holds the course opening and module start/end slides |
 | `public/stage/kestrel/` | Kestrel Pacific 3D renders (light and dark PNG) and media kit images. Make new renders with `scripts/kestrel-render.py` |
 | `motion.ts` | Motion system: verbs (reveal, draw, grow, count, pin), stagger rule, motion QA plan. Timings live in `tokens.ts` (`STAGE.motion`) |
 | `voice.ts` | Banned phrases. The compiler rejects them |
