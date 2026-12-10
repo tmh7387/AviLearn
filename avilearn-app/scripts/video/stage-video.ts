@@ -16,6 +16,8 @@
  *     is exact whatever the machine speed.
  *   - Motion scenes (route opener, flight profile) are stepped through
  *     window.stScene(slide, ms), the same pure at(t) the slide plays live.
+ *   - Build scenes (GSAP diagram builds, e.g. fishbone-build) are stepped
+ *     through window.stBuild(slide, step, ms), the same timeline the deck plays.
  *   - When the motion ends, one frame is held for the rest of the segment.
  * A segment lasts as long as its motion or its narration, whichever is longer.
  * Narration starts 0.4 s into the segment so the motion leads the voice.
@@ -68,7 +70,7 @@ let spec = decks[key];
 const playMode = opt('mode', 'self-study') === 'live' ? 'live' : 'self-study';
 spec = { ...spec, slides: slidesFor(spec.slides, playMode).map((s) => ({ ...s, delivery: 'both' as const })) };
 if (only) spec = { ...spec, slides: spec.slides.filter((s) => only.split(',').includes(s.id)) };
-const deck = compileDeck(spec, { sceneLib: '/three' });
+const deck = compileDeck(spec, { sceneLib: '/three', buildLib: '/gsap' });
 const errs = deck.issues.filter((i) => i.level === 'error');
 if (errs.length) {
   for (const e of errs) console.error(`QA error ${e.slideId ?? '-'}: ${e.message}`);
@@ -92,6 +94,7 @@ const timing: Record<string, { dur: number; cues: [number, number, string][] }> 
 const MIME: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const roots: [string, string][] = [
   ['/three/', join(app, 'node_modules', 'three') + '/'],
+  ['/gsap/', join(app, 'node_modules', 'gsap', 'dist') + '/'],
   ['/stage/', join(app, 'public', 'stage') + '/'],
 ];
 const server = createServer((req, res) => {
@@ -174,7 +177,13 @@ async function main() {
     });
     // Scenes play once, on the slide's first step.
     const sceneMs = seg.step === 1 ? scene : 0;
-    const moveMs = Math.max(motion, sceneMs);
+    // Build scenes play one segment on every step.
+    const buildMs: number = await page.evaluate((step) => {
+      const slide = [...document.querySelectorAll('.st-slide')].find((s) => !(s as HTMLElement).hidden)!;
+      const w = window as unknown as { stBuild?: (s: Element, step: number, ms: number) => number | null };
+      return w.stBuild ? (w.stBuild(slide, step, 0) ?? 0) : 0;
+    }, seg.step);
+    const moveMs = Math.max(motion, sceneMs, buildMs);
     const t = timing[seg.id];
     const speech = t ? LEAD + t.dur + TAIL : 0;
     const total = Math.max(MIN_STEP, moveMs / 1000 + 0.3, speech);
@@ -183,14 +192,13 @@ async function main() {
     for (let f = 0; f <= frames; f++) {
       const ms = (f * 1000) / FPS;
       await page.evaluate(
-        ({ ms, scene }) => {
+        ({ ms, scene, build, step }) => {
           (window as unknown as { __anims: Animation[] }).__anims.forEach((a) => (a.currentTime = ms));
-          if (scene) {
-            const slide = [...document.querySelectorAll('.st-slide')].find((s) => !(s as HTMLElement).hidden)!;
-            (window as unknown as { stScene: (s: Element, ms: number) => number }).stScene(slide, ms);
-          }
+          const slide = [...document.querySelectorAll('.st-slide')].find((s) => !(s as HTMLElement).hidden)!;
+          if (scene) (window as unknown as { stScene: (s: Element, ms: number) => number }).stScene(slide, ms);
+          if (build) (window as unknown as { stBuild: (s: Element, step: number, ms: number) => number }).stBuild(slide, step, ms);
         },
-        { ms, scene: sceneMs > 0 },
+        { ms, scene: sceneMs > 0, build: buildMs > 0, step: seg.step },
       );
       await snap(f < frames ? 1 / FPS : Math.max(1 / FPS, total - frames / FPS));
     }

@@ -9,6 +9,7 @@ import { voiceProblems } from './voice';
 import { SCENE_CSS, SCENE_LIB, SCENE_TEMPLATES, sceneJs } from './templates/scene';
 import { FISHBONE_CSS } from './templates/fishbone';
 import { TOOLS_CSS } from './templates/tools';
+import { BUILD_JS, BUILD_LIB, BUILD_TEMPLATES, buildScripts } from './build';
 import { allowedColors, getThemePack, getVertical, ownerOf, packCss, templateAllowed, type ThemePack, type VerticalPack } from './packs';
 
 export interface StageIssue {
@@ -178,6 +179,8 @@ export interface CompiledDeck {
 export interface CompileOptions {
   /** Base URL of three.js for motion scenes. Default: pinned jsDelivr copy. Use a local copy for offline SCORM. */
   sceneLib?: string;
+  /** Folder with GSAP for build scenes (gsap.min.js, DrawSVGPlugin.min.js, MotionPathPlugin.min.js). Default: pinned jsDelivr copy. */
+  buildLib?: string;
   /**
    * live (default): the presenter deck. self-study: the learner player. Slides are
    * kept by their delivery field; narration plays each step and moves on; knowledge
@@ -222,6 +225,7 @@ export function compileDeck(input: SlideDeckSpecInput | unknown, opts: CompileOp
   issues.push(...slides.flatMap((s) => s.issues));
 
   const scenes = spec.slides.some((s) => SCENE_TEMPLATES.includes(s.templateId));
+  const builds = spec.slides.some((s) => BUILD_TEMPLATES.includes(s.templateId));
   const meta = {
     theme: mode,
     steps: slides.map((s) => s.steps),
@@ -243,7 +247,7 @@ export function compileDeck(input: SlideDeckSpecInput | unknown, opts: CompileOp
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${theme.fonts.googleHref}">
 ${scenes ? `<script type="importmap">${JSON.stringify({ imports: { three: `${opts.sceneLib ?? SCENE_LIB}/build/three.module.js` } })}</script>\n` : ''}<style>${packCss(theme)}${SLIDE_CSS}${FISHBONE_CSS}${TOOLS_CSS}${scenes ? SCENE_CSS : ''}${PRESENTER_CSS}</style>
-</head>
+${builds ? buildScripts(opts.buildLib ?? BUILD_LIB) + '\n' : ''}</head>
 <body>
 <main class="st-stage" aria-label="${esc(spec.lesson.title)}">
 <div class="st-deck st-tone-${spec.tone}">
@@ -259,7 +263,7 @@ ${self ? '<button type="button" data-a="play" class="st-play-b">Pause</button><s
 ${self ? `<div class="st-prog" aria-hidden="true"><i></i></div>
 <div class="st-start"><div><p class="st-start-k">${esc(spec.module.code)}</p><h1>${esc(spec.module.title)}</h1><button type="button" data-a="start">Start</button><p class="st-start-h">Narration plays and the module moves on by itself. Space or click goes to the next step. The module waits for your answer to each question.</p></div></div>
 ` : ''}<script type="application/json" id="st-meta">${JSON.stringify(meta).replace(/</g, '\\u003c')}</script>
-<script>${PRESENTER_JS}</script>${scenes ? `\n<script>${sceneJs(opts.sceneLib ?? SCENE_LIB)}</script>` : ''}
+<script>${PRESENTER_JS}</script>${builds ? `\n<script>${BUILD_JS}</script>` : ''}${scenes ? `\n<script>${sceneJs(opts.sceneLib ?? SCENE_LIB)}</script>` : ''}
 </body>
 </html>`;
 

@@ -178,6 +178,22 @@ test('self-study mode: delivery filter, audio per step, scored checks', () => {
   assert.ok(!live.html.includes('st-start"'));
 });
 
+test('build scenes: GSAP loads only on decks with a build slide, from buildLib when given', () => {
+  const sms = SAMPLE_DECKS.sms as SlideDeckSpecInput & { slides: { templateId: string }[] };
+  const fish = { ...sms, slides: sms.slides.filter((s) => s.templateId === 'fishbone-build') };
+  const none = { ...sms, slides: sms.slides.filter((s) => s.templateId !== 'fishbone-build') };
+  const a = compileDeck(fish, { buildLib: './gsap' });
+  assert.ok(a.html.includes('<script src="./gsap/gsap.min.js"></script>'));
+  assert.ok(a.html.includes('<script src="./gsap/DrawSVGPlugin.min.js"></script>'));
+  assert.ok(a.html.includes('window.stBuild='));
+  assert.ok(a.html.includes('class="st-fb-flow"'));
+  const b = compileDeck(none);
+  assert.ok(!b.html.includes('gsap.min.js'));
+  assert.ok(!b.html.includes('window.stBuild='));
+  // the presenter tells build scenes about every step
+  assert.ok(b.html.includes("'st:step'"));
+});
+
 test('every Engine template named in the shared course tools registry exists', async () => {
   const { COURSE_TOOLS } = await import('@avilearn/course-tools/tools');
   for (const tool of COURSE_TOOLS) {
