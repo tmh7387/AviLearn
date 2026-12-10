@@ -1,0 +1,35 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3ef;--ink:#12305a;--muted:#4b6584;--teal:#0a6b62;--fill:#0b7d72}
+html,body{margin:0;background:#cfd6d2}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;background-color:var(--bg);color:var(--ink);font-family:Barlow,sans-serif;
+ background-image:linear-gradient(rgba(18,48,90,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(18,48,90,.07) 1px,transparent 1px);background-size:77px 77px}
+#plane{position:absolute;left:950px;top:150px;width:790px;filter:drop-shadow(0 30px 24px rgba(18,48,90,.22))}
+#head{position:absolute;left:115px;top:130px;width:780px}
+.mod{font:600 44px/1 'Barlow Condensed';color:var(--teal)}
+h1{font:700 136px/.9 'Barlow Condensed';text-transform:uppercase;margin:22px 0 0}
+#strips{position:absolute;left:115px;right:115px;top:660px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.strip{background:#fbfcfb;border:2px solid var(--ink);border-radius:4px;display:grid;grid-template-columns:16px 1fr;height:250px}
+.band{background:var(--fill)}
+.body{padding:24px 26px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.verb{font:700 48px/1 'Barlow Condensed';text-transform:uppercase;color:var(--teal);padding-bottom:16px;border-bottom:2px dashed rgba(18,48,90,.45)}
+.body p{margin:0;font:500 40px/1.15 Barlow}
+.foot{position:absolute;left:115px;right:115px;bottom:44px;display:flex;gap:72px;font:500 26px/1 Barlow;color:var(--ink)}
+.foot span:nth-child(2){margin-left:auto}</style></head><body>
+<div class="slide">
+  <img id="plane" data-c="art" src="assets/b787-3q.webp">
+  <div id="head" data-c="text">
+    <div class="mod">Module 2</div>
+    <h1>RBI, SMS and<br>Internal<br>Assurance</h1>
+  </div>
+  <div id="strips" data-c="text" data-bg="rgb(251,252,251)">
+    <div class="strip"><div class="band"></div><div class="body"><div class="verb">Connect</div><p>RBI principles with SMS processes</p></div></div>
+    <div class="strip"><div class="band"></div><div class="body"><div class="verb">Trace</div><p>The auditor's SRM process</p></div></div>
+    <div class="strip"><div class="band"></div><div class="body"><div class="verb">See</div><p>How hazard data focuses audits</p></div></div>
+    <div class="strip"><div class="band"></div><div class="body"><div class="verb">Describe</div><p>Quality and safety assurance roles</p></div></div>
+  </div>
+  <div class="foot" data-c="text" id="foot"><span>RBI M2</span><span>Kestrel Pacific is a fictional airline</span><span>1 / 8</span></div>
+</div>
+</body></html>
