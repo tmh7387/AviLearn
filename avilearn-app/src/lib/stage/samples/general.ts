@@ -128,6 +128,25 @@ export const GENERAL_SAMPLE: SlideDeckSpecInput = {
       steps: n('Exercise launch. The portal name comes from the theme pack.'),
     },
     {
+      id: 'sort', templateId: 'card-sort', assertion: 'Which Feedback Helps?',
+      data: {
+        groups: [
+          { label: 'Helps', cards: ['Names the behaviour', 'Gives an example', 'Says what worked'] },
+          { label: 'Does not help', cards: ['Judges the person', 'Vague praise', 'Saved for appraisal'] },
+        ],
+      },
+      steps: n('Six pieces of feedback. Ask the group to sort them.', 'These help: they are specific.', 'These do not help: they judge, or they come too late.'),
+    },
+    {
+      id: 'chart', templateId: 'data-chart', assertion: 'Most Feedback Is Given Late',
+      data: {
+        chartType: 'HISTOGRAM', yLabel: 'Comments',
+        bars: [{ label: 'Same day', value: 4 }, { label: '1 week', value: 7 }, { label: '1 month', value: 12 }, { label: 'At appraisal', value: 17 }],
+        highlight: 0,
+      },
+      steps: n('Placeholder data. Days from the event to the feedback.', 'Same-day feedback is the smallest group. Move it to the left.'),
+    },
+    {
       id: 'kp', templateId: 'key-points', assertion: 'Module 2 — Key Points',
       data: { lead: 'Specific, timely, two-way', points: [{ title: 'Behaviour First', detail: 'Say what you saw' }, { title: 'Effect Next', detail: 'Say why it matters' }, { title: 'Agree a Step' }] },
       steps: n('Behaviour.', 'Effect.', 'Next step.', 'Close the module.'),

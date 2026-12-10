@@ -45,6 +45,13 @@ export const TEMPLATE_IDS = [
   'flight-profile-scene',
   'fishbone-build',
   'cause-chain',
+  // course tools (shared with the Portal through @avilearn/course-tools)
+  'five-whys',
+  'fault-tree',
+  'flowchart',
+  'card-sort',
+  'data-chart',
+  'action-plan',
   // interaction
   'knowledge-check',
   'exercise-launch',
