@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.76",
-    "@avilearn/course-tools": "file:vendor/avilearn-course-tools-0.1.0.tgz",
+    "@avilearn/course-tools": "file:vendor/avilearn-course-tools-0.2.0.tgz",
     "@google/genai": "^3.6.1",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.105.4",
